@@ -1,8 +1,8 @@
 # RAKA AND THE WAKING VALLEY
 
-[![make.fun bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounties/best-open-world-game-20261224-0000)
-[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/rank/nightride0211-png/waking-valley-raka.svg)](https://make.fun/bounties/best-open-world-game-20261224-0000)
-[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/reward/nightride0211-png/waking-valley-raka.svg)](https://make.fun/bounties/best-open-world-game-20261224-0000)
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/nightride0211-png/waking-valley-raka/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/nightride0211-png/waking-valley-raka/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
 An open-world adventure in one frozen valley at dusk. The valley is asleep:
 snow and ice hold every region still. Raka crosses the whole valley on foot —
