@@ -48,6 +48,12 @@ window.addEventListener('resize', resize); resize();
   var sun = new THREE.Mesh(new THREE.CircleGeometry(13, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
   sun.position.set(-150, 34, -240); sun.lookAt(0, 10, 0); scene.add(sun);
+  var moon = new THREE.Mesh(new THREE.CircleGeometry(11, 32),
+    new THREE.MeshBasicMaterial({ color: 0xf6efdc, fog: false }));
+  moon.position.set(-46, 122, -250); moon.lookAt(0, 8, 0); scene.add(moon);
+  var moonHalo = new THREE.Mesh(new THREE.CircleGeometry(21, 32),
+    new THREE.MeshBasicMaterial({ color: 0xcfd8ff, fog: false, transparent: true, opacity: 0.22 }));
+  moonHalo.position.set(-46, 122, -252); moonHalo.lookAt(0, 8, 0); scene.add(moonHalo);
   var starGeo = new THREE.BufferGeometry(), pts = [];
   for (var i = 0; i < 420; i++) {
     var th = rng() * Math.PI * 2, ph = rr(0.12, 1.15);
@@ -143,7 +149,9 @@ function paintGround() {
     tmpC.lerp(ROCK, clamp(rockiness, 0, 0.85));
     var lakeD = dist2(x, z, 16, -8);
     if (lakeD < 14.5) tmpC.lerp(SAND, smooth(1 - Math.abs(lakeD - 12.6) / 2.4) * 0.8);
-    var n = 0.94 + 0.1 * Math.abs(Math.sin(x * 12.9898 + z * 78.233));
+    var patch = Math.sin(x * 0.32 + Math.sin(z * 0.21) * 2.1) * Math.cos(z * 0.27 + Math.sin(x * 0.19) * 1.7);
+    tmpC.offsetHSL(patch * 0.012, patch * 0.05, patch * 0.035);
+    var n = 0.9 + 0.16 * Math.abs(Math.sin(x * 12.9898 + z * 78.233));
     colors[i * 3] = tmpC.r * n; colors[i * 3 + 1] = tmpC.g * n; colors[i * 3 + 2] = tmpC.b * n;
   }
   groundGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -176,12 +184,26 @@ ground.receiveShadow = true; scene.add(ground);
 
 // mountain ring + summit backdrop, snow caps that stay white
 (function mountains() {
-  var rockM = mat(0x7d82a8, { flatShading: true }), snowM = mat(0xf2f5ff, { flatShading: true });
+  var rockM = mat(0x848bb4, { flatShading: true }),
+      rockFar = mat(0x5d6494, { flatShading: true }),
+      rockNear = mat(0x6d739e, { flatShading: true }),
+      snowM = mat(0xf8faff, { flatShading: true, emissive: 0x8d9cc8, emissiveIntensity: 0.38 });
+  // far ridge ring behind the near one: layered silhouettes, not single cones
+  for (var fi = 0; fi < 24; fi++) {
+    var fang = (fi / 24) * Math.PI * 2 + 0.13 + rr(-0.05, 0.05);
+    var frad = rr(122, 140), fh = rr(30, 46);
+    var fm2 = part(scene, new THREE.ConeGeometry(rr(24, 34), fh, 7), rockFar,
+      Math.cos(fang) * frad, fh / 2 - 3, Math.sin(fang) * frad - 8);
+    fm2.rotation.y = rng() * 3; fm2.castShadow = false;
+    var fcap = part(scene, new THREE.ConeGeometry(rr(8, 12), fh * 0.36, 7), snowM,
+      fm2.position.x, fh - 3 - fh * 0.18, fm2.position.z);
+    fcap.rotation.y = fm2.rotation.y; fcap.castShadow = false;
+  }
   for (var i = 0; i < 30; i++) {
     var ang = (i / 30) * Math.PI * 2 + rr(-0.06, 0.06);
     var rad = rr(92, 112), h = rr(16, 30);
     var x = Math.cos(ang) * rad, z = Math.sin(ang) * rad - 6;
-    var m = part(scene, new THREE.ConeGeometry(rr(15, 24), h, 6), rockM, x, h / 2 - 2, z);
+    var m = part(scene, new THREE.ConeGeometry(rr(15, 24), h, 6), i % 2 ? rockNear : rockM, x, h / 2 - 2, z);
     m.rotation.y = rng() * 3; m.castShadow = false;
     var cap = part(scene, new THREE.ConeGeometry(rr(5.5, 8.5), h * 0.34, 6), snowM, x, h - 2 - h * 0.17, z);
     cap.rotation.y = m.rotation.y; cap.castShadow = false;
@@ -477,13 +499,57 @@ var gateDoors = [], gateGlow;
   part(g, new THREE.BoxGeometry(12.6, 1.5, 2.3), stoneM, 0, 11.6, 0);
   part(g, new THREE.BoxGeometry(10.4, 0.9, 1.9), stoneM, 0, 9.9, 0);
   part(g, new THREE.BoxGeometry(12.9, 0.32, 2.5), trimM, 0, 12.5, 0);
+  // stone courses on the pillars so they are not flat slabs
+  [-4.6, 4.6].forEach(function (px) {
+    for (var cr2 = 0; cr2 < 6; cr2++) {
+      [-1.03, 1.03].forEach(function (fz) {
+        var course = part(g, new THREE.BoxGeometry(2.06, 0.16, 0.08),
+          mat(cr2 % 2 ? 0x7d7288 : 0x9d93a8), px, 1.5 + cr2 * 1.75, fz);
+        course.castShadow = false;
+      });
+    }
+  });
+  // festival banners + hanging lanterns under the beam, both faces
+  [-3.4, 3.4].forEach(function (bx, bi) {
+    [-1.25, 1.25].forEach(function (fz) {
+      var banner = part(g, new THREE.BoxGeometry(1.15, 3.4, 0.08),
+        mat(bi ? 0x3f8a9e : 0xc44a5e), bx, 8.1, fz);
+      banner.castShadow = false;
+      var stripeB = part(g, new THREE.BoxGeometry(1.15, 0.4, 0.1), mat(0xffd76e), bx, 9.55, fz);
+      stripeB.castShadow = false;
+      var gemB = part(g, new THREE.OctahedronGeometry(0.3),
+        mat(0xfff3d0, { emissive: 0xffc46e, emissiveIntensity: 0.9 }), bx, 7.9, fz + (fz > 0 ? 0.08 : -0.08));
+      gemB.castShadow = false;
+    });
+  });
+  [-1.7, 0, 1.7].forEach(function (lx) {
+    [-1.3, 1.3].forEach(function (fz) {
+      part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.9, 5), mat(0x4a3a52), lx, 9.35, fz);
+      var lampB = part(g, new THREE.OctahedronGeometry(0.42),
+        mat(0xffd98a, { emissive: 0xffa63c, emissiveIntensity: 2.4 }), lx, 8.65, fz);
+      lampB.scale.y = 1.35; lampB.castShadow = false; lampGlows.push(lampB);
+    });
+  });
   var crest = part(g, new THREE.OctahedronGeometry(0.72),
     mat(0xffd76e, { emissive: 0xffa63c, emissiveIntensity: 1.4 }), 0, 13.6, 0);
   crest.scale.y = 1.5; lampGlows.push(crest);
   // two heavy doors on hinges at the pillars
   [-1, 1].forEach(function (side) {
     var hinge = new THREE.Group(); hinge.position.set(side * 3.6, 0, 0); g.add(hinge);
-    var door = part(hinge, new THREE.BoxGeometry(3.6, 8.6, 0.42), mat(0x6e4a30), -side * 1.8, 4.3, 0);
+    var door = part(hinge, new THREE.BoxGeometry(3.6, 8.6, 0.42), mat(0x7a5230), -side * 1.8, 4.3, 0);
+    var plankCols = [0xa06a38, 0x5e3c22, 0xb57a42, 0x6e4a2c, 0x96683c];
+    for (var pl = 0; pl < 5; pl++) { // vertical planks, varied warm browns, both faces
+      [-0.24, 0.24].forEach(function (fz) {
+        var plank = part(hinge, new THREE.BoxGeometry(0.66, 8.5, 0.07),
+          mat(plankCols[pl]), -side * 1.8 + (pl - 2) * 0.71, 4.3, fz);
+        plank.castShadow = false;
+      });
+    }
+    for (var st2 = 0; st2 < 6; st2++) { // gold studs down the meeting edge
+      var stud = part(hinge, new THREE.SphereGeometry(0.13, 8, 8), trimM,
+        -side * 0.32, 1.1 + st2 * 1.35, 0.3);
+      stud.castShadow = false;
+    }
     for (var i = 0; i < 4; i++) {
       part(hinge, new THREE.BoxGeometry(3.6, 0.34, 0.5), mat(0x4a3a52), -side * 1.8, 1.4 + i * 2.1, 0);
     }
@@ -552,11 +618,12 @@ function shrineLantern(i) {
 for (var li = 0; li < 5; li++) shrineLantern(li);
 
 // region name signs on posts beside the route
+var regionSigns = [];
 [['Ember Village', 4.5, 45.5], ['Pinewood', -8.5, 17], ['Mirror Lake', 3.2, -3.5],
  ['Cave Ruins', -6, -25.5], ['Summit Gate', -5.5, -50.5]].forEach(function (s) {
   part(scene, new THREE.CylinderGeometry(0.11, 0.14, 3.6, 7), mat(0x6b4630), s[1], 1.8, s[2]);
   var sp = labelSprite(s[0], 1.05, '#ffe9a3');
-  sp.position.set(s[1], 4.25, s[2]); scene.add(sp);
+  sp.position.set(s[1], 4.25, s[2]); scene.add(sp); regionSigns.push(sp);
 });
 
 // glowing seeds to collect along the route
@@ -574,6 +641,94 @@ var seeds = [];
     halo.castShadow = false;
     seeds.push({ group: g, x: p[0], z: p[1], taken: false, phase: rng() * 6 });
   });
+})();
+
+// ---------- foreground dressing: no flat empty ground in any view ----------
+// Flower clusters, grass tufts, rocks and path stones near the hero's route,
+// ice cracks in the frozen north, static fireflies in the blooming south.
+(function foreground() {
+  var seed2 = 987654321;
+  function r2() { seed2 = (seed2 * 1664525 + 1013904223) >>> 0; return seed2 / 4294967296; }
+  function rr2(a, b) { return a + r2() * (b - a); }
+  var petalCols = [0xff8fb3, 0xffd76e, 0xb79aff, 0xff9a6e, 0xffffff, 0xff6e8a];
+  var tuftM = mat(0x3f9a4a, { flatShading: true }), tuftM2 = mat(0x63b558, { flatShading: true });
+  function cluster(cx, cz, spread, count, snowy) {
+    for (var i = 0; i < count; i++) {
+      var x = cx + rr2(-spread, spread), z = cz + rr2(-spread * 0.75, spread * 0.75);
+      var kind = r2();
+      if (kind < 0.42 && !snowy) { // flower cluster of 3-5 heads
+        var heads = 3 + (r2() * 3 | 0);
+        for (var h = 0; h < heads; h++) {
+          var fx = x + rr2(-0.45, 0.45), fz = z + rr2(-0.45, 0.45);
+          var pc = petalCols[(r2() * petalCols.length) | 0];
+          var f = part(scene, new THREE.IcosahedronGeometry(rr2(0.1, 0.17), 0),
+            mat(pc, { emissive: pc, emissiveIntensity: 0.55 }), fx, rr2(0.3, 0.44), fz);
+          f.castShadow = false;
+          var stem = part(scene, new THREE.CylinderGeometry(0.035, 0.045, 0.45, 5),
+            mat(0x2e7d46), fx, 0.2, fz);
+          stem.castShadow = false;
+        }
+      } else if (kind < 0.78 && !(snowy && kind > 0.52)) { // grass tuft: three crossed blades
+        for (var b = 0; b < 3; b++) {
+          var blade = part(scene, new THREE.ConeGeometry(snowy ? 0.2 : 0.13, snowy ? rr2(0.24, 0.4) : rr2(0.42, 0.72), 5),
+            snowy ? mat(0xb4c4dc, { flatShading: true }) : (b % 2 ? tuftM : tuftM2),
+            x + rr2(-0.22, 0.22), 0.32, z + rr2(-0.22, 0.22));
+          blade.rotation.set(rr2(-0.28, 0.28), r2() * 3, rr2(-0.28, 0.28));
+          blade.castShadow = false;
+        }
+      } else { // rock, snow-capped in the frozen zone
+        var rock = part(scene, new THREE.IcosahedronGeometry(rr2(0.22, 0.55), 0),
+          mat(snowy ? 0x9399b4 : 0x8388a0, { flatShading: true }), x, rr2(0.1, 0.32), z);
+        rock.rotation.set(r2() * 3, r2() * 3, r2() * 3); rock.scale.y = 0.62;
+        if (snowy) {
+          var capR = part(scene, new THREE.SphereGeometry(rock.geometry.parameters.radius * 0.72, 10, 8),
+            mat(0xf4f7ff, { flatShading: true }), x, rock.position.y + rock.geometry.parameters.radius * 0.42, z);
+          capR.scale.y = 0.35; capR.castShadow = false;
+        }
+      }
+    }
+  }
+  cluster(0, 21, 9, 46, false);      // cover foreground around Pinewood lantern
+  cluster(-6, 13, 7, 30, false);
+  cluster(4, 30, 8, 30, false);     // village approach
+  cluster(1, -14, 8, 40, true);      // combat snowfield
+  cluster(-6, -22, 7, 28, true);
+  cluster(0, -58, 8, 34, false);     // summit celebration ground
+  cluster(0, -49, 7, 24, false);
+  cluster(10, -3, 6, 22, false);     // lake shore
+  // ice cracks: thin bright seams across the frozen ground and lake edge
+  for (var ci = 0; ci < 34; ci++) {
+    var cx2 = rr2(-16, 14), cz2 = rr2(-30, -6);
+    var crack = part(scene, new THREE.BoxGeometry(rr2(0.8, 2.2), 0.025, 0.045),
+      mat(0xcfe0f0, { emissive: 0x7aa8c8, emissiveIntensity: 0.25 }), cx2, 0.05, cz2);
+    crack.rotation.y = r2() * Math.PI; crack.castShadow = false; crack.receiveShadow = false;
+    var branch = part(scene, new THREE.BoxGeometry(rr2(0.4, 1.0), 0.025, 0.04),
+      crack.material, cx2 + rr2(-0.8, 0.8), 0.06, cz2 + rr2(-0.8, 0.8));
+    branch.rotation.y = crack.rotation.y + rr2(0.5, 1.1);
+    branch.castShadow = false; branch.receiveShadow = false;
+  }
+  // extra path stones edging the route where the camera looks
+  for (var pi = 0; pi < ROUTE.length - 1; pi++) {
+    var a = ROUTE[pi], b = ROUTE[pi + 1];
+    for (var t = 0; t <= 1; t += 0.16) {
+      [-1.35, 1.35].forEach(function (side) {
+        var st = part(scene, new THREE.IcosahedronGeometry(rr2(0.2, 0.34), 0),
+          mat(0xa8a0b8, { flatShading: true }),
+          a[0] + (b[0] - a[0]) * t + side * 0.8 + rr2(-0.2, 0.2), 0.12,
+          a[1] + (b[1] - a[1]) * t + side * 0.45 + rr2(-0.2, 0.2));
+        st.scale.y = 0.6; st.rotation.y = r2() * 3;
+      });
+    }
+  }
+  // static fireflies hanging in the blooming air (cover + summit)
+  var ffGeo = new THREE.BufferGeometry(), ffPts = [];
+  for (var fi2 = 0; fi2 < 220; fi2++) {
+    var zone = fi2 < 140 ? [0, 20] : [0, -56];
+    ffPts.push(zone[0] + rr2(-13, 13), rr2(0.5, 4.2), zone[1] + rr2(-10, 10));
+  }
+  ffGeo.setAttribute('position', new THREE.Float32BufferAttribute(ffPts, 3));
+  scene.add(new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xffe98a,
+    size: 0.1, transparent: true, opacity: 0.85, depthWrite: false })));
 })();
 
 // ---------- code-built people (NPCs) ----------
@@ -618,6 +773,10 @@ function makePerson(o) {
     part(head, new THREE.SphereGeometry(0.07, 8, 8), skin, side * 0.4, -0.02, 0).scale.set(0.45, 1, 0.7);
   });
   part(head, new THREE.SphereGeometry(0.05, 8, 8), skin, 0, -0.06, 0.42).scale.set(0.7, 1, 0.7); // nose
+  [-1, 1].forEach(function (side) { // brows give the face expression at distance
+    var brow = part(head, new THREE.BoxGeometry(0.17, 0.04, 0.05), hairM, side * 0.155, 0.21, 0.4);
+    brow.rotation.z = side * -0.16; brow.castShadow = false;
+  });
   var mouth = part(head, new THREE.TorusGeometry(0.09, 0.022, 6, 12, Math.PI), mat(0x9a4a4a), 0, -0.17, 0.39);
   mouth.rotation.z = Math.PI; mouth.castShadow = false;
   if (o.hairStyle === 'long') {
@@ -646,12 +805,24 @@ function makePerson(o) {
     helm.scale.set(1, 0.92, 1);
     part(head, new THREE.BoxGeometry(0.14, 0.42, 0.62), mat(0xc44a5e), 0, 0.62, -0.05); // crest
     part(head, new THREE.BoxGeometry(0.1, 0.34, 0.08), mat(0x9aa4ba, { metalness: 0.55, roughness: 0.4 }), 0, -0.05, 0.43);
-  } else { // short hair
+  } else { // short hair with a fringe sweep
     var cap4 = part(head, new THREE.SphereGeometry(0.45, 16, 12), hairM, 0, 0.13, -0.05);
     cap4.scale.set(1, 0.92, 1);
+    var fringe = part(head, new THREE.SphereGeometry(0.3, 12, 10), hairM, 0.08, 0.34, 0.3);
+    fringe.scale.set(1.35, 0.55, 0.7); fringe.rotation.z = -0.18;
+  }
+  if (o.hairStyle === 'long' || o.hairStyle === 'bun') { // fringe over the forehead
+    var fringe2 = part(head, new THREE.SphereGeometry(0.31, 12, 10), hairM, 0, 0.36, 0.28);
+    fringe2.scale.set(1.3, 0.55, 0.72);
+  }
+  if (o.hairStyle === 'hat') { // hair locks under the straw hat
+    [-1, 1].forEach(function (side) {
+      var lock2 = part(head, new THREE.SphereGeometry(0.16, 10, 8), hairM, side * 0.4, -0.42, 0.1);
+      lock2.scale.set(0.7, 2.0, 0.7);
+    });
   }
   if (o.staff) { // mage staff in right hand
-    var staff = new THREE.Group(); staff.position.set(0.13, -0.98, 0); arms[1].add(staff);
+    var staff = new THREE.Group(); staff.name = 'staff'; staff.position.set(0.13, -0.98, 0); arms[1].add(staff);
     part(staff, new THREE.CylinderGeometry(0.045, 0.055, 3.1, 7), mat(0x6b4630), 0, 0.55, 0);
     var orb = part(staff, new THREE.OctahedronGeometry(0.3),
       mat(0xff9ad8, { emissive: 0xd84aa8, emissiveIntensity: 1.9 }), 0, 2.3, 0);
@@ -659,7 +830,7 @@ function makePerson(o) {
     part(staff, new THREE.TorusGeometry(0.34, 0.045, 6, 16), mat(0xe8c97a, { metalness: 0.55, roughness: 0.35 }), 0, 2.3, 0);
   }
   if (o.spear) {
-    var spear = new THREE.Group(); spear.position.set(0.13, -0.98, 0); arms[1].add(spear);
+    var spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.13, -0.98, 0); arms[1].add(spear);
     part(spear, new THREE.CylinderGeometry(0.04, 0.04, 3.6, 7), mat(0x7a5230), 0, 0.7, 0);
     var tip = part(spear, new THREE.ConeGeometry(0.13, 0.62, 6),
       mat(0xdfe8f2, { metalness: 0.65, roughness: 0.3, flatShading: true }), 0, 2.8, 0);
@@ -670,15 +841,16 @@ function makePerson(o) {
   var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20),
     new THREE.MeshBasicMaterial({ color: 0x10102a, transparent: true, opacity: 0.28 }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; g.add(shadow);
-  return { group: g, head: head, legs: legs, arms: arms, phase: rng() * 6, celebrate: false };
+  return { group: g, head: head, legs: legs, arms: arms, phase: rng() * 6, celebrate: false,
+    staff: g.getObjectByName('staff'), spear: g.getObjectByName('spear') };
 }
 
 var npcs = [];
 function addNpc(o, name, title, x, z, lines, behaviour) {
   var p = makePerson(o);
   p.group.position.set(x, 0, z);
-  var label = labelSprite(name + ' · ' + title, 0.8);
-  label.position.y = (o.height + 1.45) / p.group.scale.x;
+  var label = labelSprite(name + ' · ' + title, 0.62);
+  label.position.y = (o.height + 1.3) / p.group.scale.x;
   p.group.add(label);
   p.name = name; p.lines = lines; p.lineIdx = 0; p.behaviour = behaviour;
   p.home = { x: x, z: z }; p.target = { x: x, z: z }; p.wait = rr(0, 3); p.moving = false;
@@ -764,7 +936,7 @@ makeJelly(-6, -21, 0.94);
 
 function makeWarden(x, z) {
   var g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-  var stoneM = mat(0x7d7f92, { flatShading: true }), darkM = mat(0x5d5f78, { flatShading: true }),
+  var stoneM = mat(0xa2a7c0, { flatShading: true, emissive: 0x2a2e48, emissiveIntensity: 0.35 }), darkM = mat(0x7c81a0, { flatShading: true }),
       mossM = mat(0x4da653, { flatShading: true });
   var legs = [], arms = [];
   [-1, 1].forEach(function (side) {
@@ -790,17 +962,17 @@ function makeWarden(x, z) {
   moss2.scale.set(1.1, 0.4, 0.9);
   // purple crystals on the back and shoulders
   [[-1.3, 6.1, -0.9, 1.5], [0.2, 6.6, -1.1, 1.9], [1.5, 6.0, -0.8, 1.3], [-2.4, 5.9, -0.3, 1.0]].forEach(function (p) {
-    var cr = part(g, new THREE.OctahedronGeometry(0.55),
-      mat(0xb79aff, { emissive: 0x6a3ad8, emissiveIntensity: 1.7, flatShading: true }), p[0], p[1], p[2]);
+    var cr = part(g, new THREE.OctahedronGeometry(0.72),
+      mat(0xcdb4ff, { emissive: 0x8a4aff, emissiveIntensity: 2.4, flatShading: true }), p[0], p[1], p[2]);
     cr.scale.y = p[3]; cr.rotation.z = rr(-0.25, 0.25);
   });
   var head = new THREE.Group(); head.position.set(0, 6.55, 0.25); g.add(head);
   var skull = part(head, new THREE.IcosahedronGeometry(1.25, 1), stoneM, 0, 0, 0);
   skull.scale.set(1.05, 0.92, 0.95);
-  part(head, new THREE.BoxGeometry(1.7, 0.42, 0.5), darkM, 0, 0.42, 0.95); // heavy brow
+  part(head, new THREE.BoxGeometry(1.7, 0.42, 0.5), stoneM, 0, 0.52, 0.9); // heavy brow, lifted clear of the eyes
   [-1, 1].forEach(function (side) {
-    var eye = part(head, new THREE.SphereGeometry(0.21, 12, 10),
-      mat(0xffd76e, { emissive: 0xff8a2a, emissiveIntensity: 2.6 }), side * 0.45, 0.08, 1.08);
+    var eye = part(head, new THREE.SphereGeometry(0.31, 12, 10),
+      mat(0xffe98a, { emissive: 0xff8a2a, emissiveIntensity: 3.2 }), side * 0.45, 0.08, 1.08);
     eye.castShadow = false; lampGlows.push(eye);
   });
   part(head, new THREE.BoxGeometry(1.25, 0.5, 0.55), darkM, 0, -0.72, 0.82); // jaw
@@ -947,7 +1119,7 @@ function applyHeroColors(mesh) {
 // the hip while idle/walking/sitting, held in the right hand during the Attack
 // preset. Draw first, then slash; the blade is one rigid straight piece.
 var swordGroup = null, scabbardGroup = null, swordBones = {}, swordRest = {};
-var GRIP_EULER = [Math.PI, 0, 0], GRIP_OFFSET = [0, -0.06, 0];
+var GRIP_EULER = [0, 0, 0], GRIP_OFFSET = [0, 0, 0];
 var SHEATH_POS = new THREE.Vector3(0.185, 1.005, 0.03); // model units, body height 1.9
 var SHEATH_DIR = new THREE.Vector3(0.34, -1, -0.17).normalize();
 function buildSword() {
@@ -1024,7 +1196,10 @@ function updateSword() {
   var gripPos = SHEATH_POS.clone().addScaledVector(SHEATH_DIR, -0.1);
   var sheathed = new THREE.Matrix4().multiplyMatrices(sheathedBase,
     new THREE.Matrix4().compose(gripPos, _bladeQ, new THREE.Vector3(1, 1, 1)));
+  // Held = hand-bone delta applied to the sword's rest (sheathed) transform,
+  // so the grip stays in the fist and the rigid blade follows the arm.
   var held = follow('RightHand', new THREE.Matrix4())
+    .multiply(new THREE.Matrix4().compose(gripPos, _bladeQ, new THREE.Vector3(1, 1, 1)))
     .multiply(new THREE.Matrix4().makeTranslation(GRIP_OFFSET[0], GRIP_OFFSET[1], GRIP_OFFSET[2]))
     .multiply(new THREE.Matrix4().makeRotationFromEuler(
       new THREE.Euler(GRIP_EULER[0], GRIP_EULER[1], GRIP_EULER[2], 'YXZ')));
@@ -1355,6 +1530,12 @@ function drawWorldMap() {
 function toggleMap(force) {
   mapOpen = force !== undefined ? force : !mapOpen;
   el('mapwrap').style.display = mapOpen ? 'flex' : 'none';
+  ['title', 'counts', 'quest', 'controls', 'minimap', 'prompt', 'bubble', 'report', 'vignette']
+    .forEach(function (id) {
+      if (id === 'report' && !mapOpen) return; // report manages its own display
+      if (id === 'bubble' || id === 'prompt') { if (mapOpen) el(id).style.display = 'none'; return; }
+      el(id).style.display = mapOpen ? 'none' : '';
+    });
   if (mapOpen) drawWorldMap();
 }
 
@@ -1396,7 +1577,7 @@ function faceToward(x, z) { heroYaw = Math.atan2(x - hero.position.x, z - hero.p
 // ---------- actions: attack, talk, light, pick up, open ----------
 var slashArc = null;
 (function makeSlash() {
-  var geo = new THREE.TorusGeometry(2.15, 0.23, 8, 24, 1.9);
+  var geo = new THREE.TorusGeometry(1.6, 0.13, 8, 24, 1.9);
   slashArc = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
     color: 0xfff3c8, transparent: true, opacity: 0, depthWrite: false }));
   slashArc.visible = false; scene.add(slashArc);
@@ -1642,6 +1823,8 @@ function updateNpcs(dt) {
       n.group.position.y = Math.abs(Math.sin(elapsed * 5 + n.phase)) * 0.34;
       n.arms[0].rotation.z = 2.6 + Math.sin(elapsed * 6 + n.phase) * 0.35;
       n.arms[1].rotation.z = -2.6 - Math.cos(elapsed * 6 + n.phase) * 0.35;
+      if (n.staff) n.staff.rotation.z = 2.6; // counter-rotate: staff stays upright
+      if (n.spear) n.spear.rotation.z = 2.6;
       n.legs[0].rotation.x = n.legs[1].rotation.x = 0;
       return;
     }
@@ -1730,8 +1913,8 @@ function updateMonsters(dt) {
         if (d < 6.2 && m.touchCd <= 0 && !SHOT) { m.slamT = 0; m.touchCd = 2.6; }
       }
       m.group.position.y = walking ? Math.abs(Math.cos(elapsed * 3.1)) * 0.16 : 0;
-      m.body.material.emissive.setHex(0xff5a3c);
-      m.body.material.emissiveIntensity = m.hitFlash * 0.55;
+      m.body.material.emissive.setHex(m.hitFlash > 0.05 ? 0xff5a3c : 0x2a2e48);
+      m.body.material.emissiveIntensity = 0.35 + m.hitFlash * 0.55; // rim base + hit flash
     }
   });
 }
@@ -1817,22 +2000,25 @@ function setClipPose(name, frac) {
 function stageShot(n) {
   elapsed = 12.3;
   el('bubble').style.display = 'none';
+  el('controls').style.display = 'none'; // controls box never appears in photos
+  regionSigns.forEach(function (sp) { sp.visible = false; });
   if (n === '1') {
     // Cover: Raka has just lit the Pinewood Lantern. Blooming west, frozen
     // east and north, the lantern route winding on to the Summit Gate.
     state.talked = true; state.jellies = 3; state.seeds = 4; state.hearts = 5;
     state.lanterns = [true, true, false, false, false];
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
-    hero.position.set(-0.9, 0, 18.4);
-    heroYaw = Math.atan2(-4 - hero.position.x, 15 - hero.position.z) + 1.3;
-    hero.rotation.y = heroYaw;
-    setClipPose('idle', 0.3); // standing tall beside the flame he just lit
+    hero.position.set(-1.35, 0, 17.9);
+    // three-quarter front: face, outfit and sheathed sword readable, body
+    // turned back toward the lantern he has just lit
+    heroYaw = 0.62; hero.rotation.y = heroYaw;
+    setClipPose('idle', 0.3); // both feet planted beside the new flame
     damageNumber(-4, 6.6, 15, '✦', '#ffd76e');
     damageNumber(-5.2, 5.6, 15.8, '✦', '#ffe98a');
     damageNumber(-2.9, 5.9, 14.2, '✦', '#ffd76e');
     drawBlend = 0; sitAmount = 0;
-    camera.position.set(4.0, 4.4, 25.2);
-    camera.lookAt(-6.0, 3.5, -3);
+    camera.position.set(2.9, 2.55, 23.1);
+    camera.lookAt(-3.4, 2.35, 11.5);
   } else if (n === '2') {
     state.talked = true; state.jellies = 3; state.seeds = 7; state.hearts = 5;
     state.lanterns = [true, true, false, false, false];
@@ -1845,28 +2031,28 @@ function stageShot(n) {
     // Lake-shore combat: mid-slash, jellies in front, Warden and cave behind.
     state.talked = true; state.jellies = 1; state.seeds = 5; state.hearts = 4;
     state.lanterns = [true, true, false, false, false];
-    hero.position.set(1.6, 0, -12.6);
+    hero.position.set(1.35, 0, -12.4);
     heroYaw = Math.atan2(-0.75, -1); hero.rotation.y = heroYaw;
-    setClipPose('attack', parseFloat(new URLSearchParams(location.search).get('frac') || '0.52'));
+    setClipPose('attack', parseFloat(new URLSearchParams(location.search).get('frac') || '0.35'));
     drawBlend = 1; attackT = -1;
     slashArc.visible = true;
-    slashArc.position.set(hero.position.x - 0.35, 1.95, hero.position.z - 1.05);
-    slashArc.rotation.set(0.35, hero.rotation.y, 1.05);
-    slashArc.material.opacity = 0.95;
+    slashArc.position.set(hero.position.x - 0.85, 2.75, hero.position.z - 0.85);
+    slashArc.rotation.set(0.3, hero.rotation.y, 0.75);
+    slashArc.material.opacity = 0.85;
     var j = monsters.filter(function (m) { return m.kind === 'jelly'; });
-    j[0].group.position.set(-1.2, 0.35, -16.2); j[0].group.rotation.y = 2.5;
-    j[0].hp = 30; setHpBar(j[0].bar, 0.5);
-    j[1].group.position.set(2.6, 0.2, -17.6); j[1].group.rotation.y = 3.0;
-    j[1].hp = 45; setHpBar(j[1].bar, 0.75);
+    j[0].group.position.set(-1.5, 0.35, -15.9); j[0].group.rotation.y = 2.5;
+    j[0].hp = 30; setHpBar(j[0].bar, 0.5); // one -30 hit taken
+    j[1].group.position.set(2.3, 0.2, -17.3); j[1].group.rotation.y = 3.0;
+    j[1].hp = 30; setHpBar(j[1].bar, 0.5);
     j[2].alive = false; j[2].group.visible = false;
-    warden.group.position.set(-7.5, 0, -26);
-    warden.group.rotation.y = Math.atan2(hero.position.x + 7.5, hero.position.z + 26);
-    warden.hp = 254; setHpBar(warden.bar, 254 / 320);
+    warden.group.position.set(-6.2, 0, -24.5);
+    warden.group.rotation.y = Math.atan2(hero.position.x + 6.2, hero.position.z + 24.5);
+    warden.hp = 268; setHpBar(warden.bar, 268 / 320); // two -26 hits taken
     warden.arms[0].rotation.x = -2.2; warden.arms[1].rotation.x = -2.2; // about to slam
-    damageNumber(-1.2, 4.1, -16.2, '-30', '#ffd76e');
-    damageNumber(2.6, 4.4, -17.6, '-15', '#ffe98a');
-    camera.position.set(8.6, 5.0, -4.6);
-    camera.lookAt(-2.6, 2.5, -18);
+    damageNumber(-3.1, 4.35, -15.9, '-30', '#ffd76e'); // clear of HP bars and the Warden's face
+    damageNumber(1.35, 5.0, -17.3, '-30', '#ffe98a');
+    camera.position.set(6.4, 4.3, -6.4);
+    camera.lookAt(-2.2, 2.3, -17.5);
   } else if (n === '4') {
     // Summit Gate open, whole valley blooming behind the celebrating friends.
     state.talked = true; state.jellies = 3; state.seeds = 9; state.hearts = 5;
@@ -1879,20 +2065,20 @@ function stageShot(n) {
     warden.group.position.set(11.5, -0.4, -47);
     warden.group.rotation.set(0.16, -0.7, 0.1); // slumped, defeated
     gateDoors.forEach(function (d) { d.hinge.rotation.y = -d.side * 1.85; });
-    gateGlow.intensity = 95;
+    gateGlow.intensity = 38; // warm, not flat orange
     var sheet = scene.getObjectByName('gateSheet');
     if (sheet) sheet.material.opacity = 0.30;
-    hero.position.set(0.7, 0, -59.6); heroYaw = Math.PI; hero.rotation.y = Math.PI;
+    hero.position.set(0.7, 0, -60.3); heroYaw = Math.PI; hero.rotation.y = Math.PI;
     setClipPose('idle', 0.3);
     drawBlend = 0;
-    var spots = [[nara, -1.5, -58.7], [bimo, 3.3, -58.9], [sari, 5.6, -60.2], [dito, 2.1, -57.1]];
+    var spots = [[nara, -0.95, -59.9], [bimo, 2.75, -60.1], [sari, 4.9, -60.9], [dito, 1.95, -59.1]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
       s[0].group.rotation.y = Math.PI; // face the camera beyond the gate
       s[0].celebrate = true;
     });
-    camera.position.set(0, 8.4, -76);
-    camera.lookAt(0, 3.5, -38);
+    camera.position.set(0.7, 3.9, -69.2);
+    camera.lookAt(0.2, 3.1, -54);
     showReport();
   }
   refreshThaw(); refreshHud();
@@ -1913,7 +2099,7 @@ if (SHOT) {
 var firstFrame = true;
 var shotFrames = 0;
 function animate() {
-  if (!(SHOT && window.__shotReady && ++shotFrames > 6)) requestAnimationFrame(animate);
+  if (!(SHOT && window.__shotReady && heroReady && ++shotFrames > 6)) requestAnimationFrame(animate);
   var dt = Math.min(clock.getDelta(), 0.05);
   if (SHOT) dt = 0; // staged scenes are frozen and deterministic
   else elapsed += dt;
@@ -1928,6 +2114,6 @@ function animate() {
   if (firstFrame) { firstFrame = false; window.__ready = true; }
 }
 animate();
-window.__game = { hero: hero, state: state, action: function () { return currentName; },
+window.__game = { hero: hero, npcs: npcs, state: state, action: function () { return currentName; },
   sitting: function () { return sitting; } };
 })();
