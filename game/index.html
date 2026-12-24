@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAKA AND THE WAKING VALLEY</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#1b2440;font-family:Georgia,'Times New Roman',serif}
+  #c{position:fixed;inset:0;display:block}
+  .hud{position:fixed;z-index:5;color:#fff8e7;text-shadow:0 2px 6px rgba(10,10,30,.85);pointer-events:none}
+  #title{top:14px;left:18px}
+  #title h1{margin:0;font-size:23px;letter-spacing:2px;font-weight:800}
+  #title .sub{font-size:14px;opacity:.92;font-style:italic}
+  #hearts{font-size:24px;color:#ff7d8a;letter-spacing:3px;margin-top:2px}
+  #seeds{font-size:17px;color:#ffe9a3;font-weight:700}
+  #counts{top:12px;right:20px;text-align:right}
+  #counts .big{font-size:46px;font-weight:900;line-height:1.05;color:#ffd76e}
+  #counts .big2{font-size:30px;font-weight:900;line-height:1.1;color:#b8ffb0}
+  #counts .lab{font-size:14px;letter-spacing:2px;text-transform:uppercase;opacity:.95}
+  #quest{top:118px;left:18px;background:rgba(24,20,44,.62);border:2px solid rgba(255,215,110,.75);
+    border-radius:12px;padding:8px 12px;max-width:262px}
+  #quest .qh{font-size:13px;letter-spacing:2px;color:#ffd76e;text-transform:uppercase}
+  #quest .qo{font-size:18px;font-weight:800;line-height:1.25;margin:2px 0 6px}
+  #quest .qs{font-size:13.5px;line-height:1.4;opacity:.96}
+  #quest .done{color:#b8ffb0}
+  #controls{left:18px;bottom:12px;font-size:13.5px;background:rgba(24,20,44,.5);
+    border-radius:9px;padding:6px 10px;line-height:1.5}
+  #minimap{right:16px;bottom:14px;width:168px;height:168px;border:2px solid rgba(255,215,110,.8);
+    border-radius:12px;background:rgba(20,26,48,.72)}
+  #prompt{left:50%;bottom:96px;transform:translateX(-50%);font-size:21px;font-weight:800;
+    background:rgba(24,20,44,.72);border:2px solid #ffd76e;border-radius:999px;padding:7px 20px;display:none}
+  #bubble{left:50%;bottom:150px;transform:translateX(-50%);max-width:560px;text-align:center;
+    background:rgba(255,248,231,.96);color:#33241a;text-shadow:none;border-radius:16px;
+    padding:12px 22px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+  #bubble .bn{font-weight:900;font-size:15px;letter-spacing:1px;color:#9a5a12;text-transform:uppercase}
+  #bubble .bt{font-size:20px;line-height:1.35}
+  #loading{inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    background:linear-gradient(#232c52,#4a3560 60%,#7a4a52);z-index:20}
+  #loading h1{font-size:40px;letter-spacing:3px;margin:0 0 8px}
+  #loading p{font-size:18px;font-style:italic;margin:0}
+  #mapwrap{inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,14,34,.9);z-index:15}
+  #mapcv{width:min(1160px,96vw);height:auto;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  #report{top:50%;right:30px;transform:translateY(-50%);width:308px;background:rgba(28,22,48,.82);
+    border:3px solid #ffd76e;border-radius:18px;padding:20px 24px;display:none}
+  #report h2{margin:0 0 4px;font-size:30px;color:#ffd76e;letter-spacing:1px}
+  #report .rsub{font-style:italic;font-size:15px;margin-bottom:12px}
+  #report .row{display:flex;justify-content:space-between;font-size:20px;padding:5px 0;
+    border-bottom:1px solid rgba(255,215,110,.35)}
+  #report .row b{color:#ffd76e;font-size:24px}
+  #report .foot{margin-top:12px;font-size:14px;opacity:.9}
+  #vignette{inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(10,10,34,.42) 100%);z-index:4}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="vignette"></div>
+<div class="hud" id="title">
+  <h1>RAKA AND THE WAKING VALLEY</h1>
+  <div class="sub">Light the 5 shrine lanterns. Wake the frozen valley.</div>
+  <div id="hearts">♥♥♥♥♥</div>
+  <div id="seeds">Glowing seeds: 0 / 12</div>
+</div>
+<div class="hud" id="counts">
+  <div class="lab">Shrine lanterns</div><div class="big" id="lanternCount">0 / 5</div>
+  <div class="lab">Jelly monsters</div><div class="big2" id="jellyCount">0 / 3</div>
+</div>
+<div class="hud" id="quest">
+  <div class="qh">Quest</div>
+  <div class="qo" id="questObj">Talk to Nara the mage</div>
+  <div class="qs" id="questSteps"></div>
+</div>
+<div class="hud" id="controls">WASD walk · Shift run · Space attack · E talk / light / pick up<br>
+  C sit · M map · drag mouse to look · wheel zoom</div>
+<canvas class="hud" id="minimap" width="336" height="336"></canvas>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="bubble"><div class="bn" id="bubbleName"></div><div class="bt" id="bubbleText"></div></div>
+<div class="hud" id="mapwrap"><canvas id="mapcv" width="1160" height="680"></canvas></div>
+<div class="hud" id="report">
+  <h2>THE VALLEY WAKES!</h2>
+  <div class="rsub">Warm light blooms from village to summit.</div>
+  <div class="row"><span>Shrine lanterns</span><b id="rLanterns">5 / 5</b></div>
+  <div class="row"><span>Monsters defeated</span><b id="rMonsters">4</b></div>
+  <div class="row"><span>Glowing seeds</span><b id="rSeeds">0 / 12</b></div>
+  <div class="row"><span>Time</span><b id="rTime">0:00</b></div>
+  <div class="foot">Hero character model made with Meshy.ai</div>
+</div>
+<div class="hud" id="loading"><h1>RAKA AND THE WAKING VALLEY</h1><p>Crossing into the frozen valley…</p></div>
+<script src="assets/three.min.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
