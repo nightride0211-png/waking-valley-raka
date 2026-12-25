@@ -2247,8 +2247,12 @@ function stageShot(n) {
     landmarkSigns[4].visible = false;
     hero.position.set(0.1, 0, 21.2);
     heroYaw = 0.45; hero.rotation.y = heroYaw; // face three-quarter to camera
-    setClipPose('run', parseFloat(new URLSearchParams(location.search).get('frac') || '0.25'));
-    drawBlend = 1; attackT = -1; sitAmount = 0; // sword drawn, charging toward viewer
+    // Ready-to-strike pose from the Attack clip (sword raised, grip in both
+    // fists). The run clip with a drawn sword read wrong: the grip rotation
+    // is calibrated for the attack motion, so while running the blade
+    // crossed in front of his legs parallel to the scabbard, grip unreadable.
+    setClipPose('attack', parseFloat(new URLSearchParams(location.search).get('frac') || '0.22'));
+    drawBlend = 1; attackT = -1; sitAmount = 0; // sword drawn and raised
     slashArc.visible = false;
     seeds.forEach(function (sd) { if (sd.z > 10) sd.group.visible = false; });
     camera.position.set(2.4, 2.3, 25.6);
