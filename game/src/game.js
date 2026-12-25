@@ -1404,11 +1404,13 @@ var LANDMARKS = [
   ['Mirror Bridge', 8, -8], ['Lake Lantern', 16, -8], ['Sunken Bell', 24, -16],
   ['Ruins Lantern', -11, -30], ['Cave Mouth', -19, -33], ['Summit Gate', 0, -52]
 ];
+var landmarkSigns = [];
 LANDMARKS.forEach(function (lm) {
-  part(scene, new THREE.CylinderGeometry(0.09, 0.12, 2.6, 7), mat(0x6b4630), lm[1] + 2.9, 1.3, lm[2] - 2.3);
-  var board = part(scene, new THREE.BoxGeometry(1.7, 0.62, 0.1), mat(0x8a5a34), lm[1] + 2.9, 2.55, lm[2] - 2.3);
+  var sign = new THREE.Group(); scene.add(sign); landmarkSigns.push(sign);
+  part(sign, new THREE.CylinderGeometry(0.09, 0.12, 2.6, 7), mat(0x6b4630), lm[1] + 2.9, 1.3, lm[2] - 2.3);
+  var board = part(sign, new THREE.BoxGeometry(1.7, 0.62, 0.1), mat(0x8a5a34), lm[1] + 2.9, 2.55, lm[2] - 2.3);
   board.rotation.y = 0.5;
-  var gem = part(scene, new THREE.OctahedronGeometry(0.2),
+  var gem = part(sign, new THREE.OctahedronGeometry(0.2),
     mat(0x5ec8e8, { emissive: 0x2a7ab8, emissiveIntensity: 1.6 }), lm[1] + 2.9, 3.15, lm[2] - 2.3);
   gem.castShadow = false;
 });
@@ -2151,7 +2153,7 @@ function updateWorld(dt) {
     L.flame.rotation.y = elapsed * 1.6 + i;
     L.light.intensity = (lit ? 95 : (kindle ? 80 * L.kindle : 0)) * flicker;
     if (L.halo) L.halo.material.opacity = base * 0.85;
-    if (L.beam) L.beam.material.opacity = base * 0.16;
+    if (L.beam) L.beam.material.opacity = base * 0.24;
   });
   lampGlows.forEach(function (b, i) {
     var s = 1 + Math.sin(elapsed * 3.2 + i * 1.7) * 0.13;
@@ -2226,27 +2228,31 @@ function stageShot(n) {
   el('controls').style.display = 'none'; // controls box never appears in photos
   regionSigns.forEach(function (sp) { sp.visible = false; });
   if (n === '1') {
-    // Cover: Raka rides the wind-cart toward camera down the lantern route,
-    // blooming south behind him, frozen lake/ruins/summit ahead in the vista,
-    // two lit lantern beams in the sky. Traversal + world rule in one picture.
+    // Cover: Raka on foot, big in the foreground, sword raised beside the
+    // just-lit Pinewood Lantern, its beam in the sky. Blooming green behind
+    // him, frozen lake/bridge/ruins/summit ahead: before/after in one picture.
+    // The wind-cart is parked small in the background, not ridden.
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
     state.jellies = 3; state.seeds = 4; state.hp = 100;
     state.lanterns = [true, true, false, false, false];
-    state.rodeCart = true; state.speedKmh = 38; state.dist = 1240;
+    state.rodeCart = true; state.speedKmh = 0; state.dist = 1240;
     LANDMARKS.slice(0, 5).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
-    cart.riding = true; cart.yaw = 0.95; cart.speed = 10.6;
-    cart.group.position.set(-0.6, 0, 18.4); cart.group.rotation.y = cart.yaw;
+    cart.riding = false; cart.speed = 0;
+    cart.group.visible = false; // cart stays in the game, off the cover
     if (cart.label) cart.label.visible = false;
-    hero.position.set(-0.6 + Math.sin(cart.yaw) * 0.55 + Math.cos(cart.yaw) * -0.5, 0.9, 18.4 + Math.cos(cart.yaw) * 0.55 - Math.sin(cart.yaw) * -0.5);
-    heroYaw = cart.yaw; hero.rotation.y = heroYaw;
-    setClipPose('idle', 0.3); // both feet planted on the cart bed
+    el('speed').style.display = 'none'; // no speed box: he is on foot here
+    if (lanterns[1] && lanterns[1].label) lanterns[1].label.visible = false; // would clip the HP bar
+    landmarkSigns[3].visible = false; // blank sign backs near the hero read as brown boards
+    landmarkSigns[4].visible = false;
+    hero.position.set(0.1, 0, 21.2);
+    heroYaw = 0.45; hero.rotation.y = heroYaw; // face three-quarter to camera
+    setClipPose('run', parseFloat(new URLSearchParams(location.search).get('frac') || '0.25'));
+    drawBlend = 1; attackT = -1; sitAmount = 0; // sword drawn, charging toward viewer
+    slashArc.visible = false;
     seeds.forEach(function (sd) { if (sd.z > 10) sd.group.visible = false; });
-    damageNumber(-4, 6.6, 15, '✦', '#ffd76e');
-    damageNumber(-5.2, 5.6, 15.8, '✦', '#ffe98a');
-    drawBlend = 0; sitAmount = 0;
-    camera.position.set(3.6, 3.4, 27.8);
-    camera.lookAt(-3.0, 2.8, 4);
+    camera.position.set(2.4, 2.3, 25.6);
+    camera.lookAt(-2.8, 2.9, 7);
   } else if (n === '2') {
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true };
     state.jellies = 3; state.seeds = 7; state.hp = 100; state.rodeCart = true; state.dist = 1610;
