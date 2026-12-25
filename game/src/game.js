@@ -126,7 +126,7 @@ var ROUTE = [[0, 47], [5, 38], [7, 31], [2, 23], [-4, 15], [-3, 6], [3, -2],
   [6, -8], [16, -8], [8, -17], [-2, -24], [-11, -30], [-6, -40], [0, -46], [0, -55]];
 var state = {
   talked: false, jellies: 0, lanterns: [false, false, false, false, false],
-  wardenDown: false, gateOpen: false, seeds: 0, hearts: 5, startTime: performance.now(),
+  wardenDown: false, gateOpen: false, seeds: 0, hp: 100, maxHp: 100, startTime: performance.now(),
   finished: false, objective: 0,
   landmarks: {}, talkedTo: {}, rodeCart: false, dist: 0, speedKmh: 0
 };
@@ -884,7 +884,7 @@ var bimo = addNpc({ height: 2.78, skin: 0xc98a5e, hair: 0x2e2018, hairStyle: 'he
     dress: 0x5a6ab0, trim: 0xe8c97a, pants: 0x3e4a72, spear: true },
   'Bimo', 'Guard', 8.5, 40,
   ['I guard Ember Village, Raka.',
-   'Jellies hop near the pinewood. Mind your hearts!',
+   'Jellies hop near the pinewood. Mind your HP bar!',
    'The fountain water heals you. Drink deep.'], 'patrol');
 var sari = addNpc({ height: 2.55, skin: 0xe8b088, hair: 0x33241a, hairStyle: 'hat', gown: true,
     dress: 0x3fae8a, trim: 0xfff3d0 },
@@ -900,18 +900,42 @@ var dito = addNpc({ height: 1.72, skin: 0xf0be96, hair: 0x24304e, hairStyle: 'sh
    'The Stone Warden is HUGE. Bring your sword!'], 'circle');
 
 // ---------- monsters ----------
-function hpBar(w) {
-  var g = new THREE.Group();
-  var bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x1a1430, transparent: true, opacity: 0.82, depthWrite: false }));
-  bg.scale.set(w, 0.3, 1); bg.renderOrder = 5; g.add(bg);
-  var fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x7ee86e, transparent: true, opacity: 0.98, depthWrite: false }));
-  fg.scale.set(w - 0.12, 0.19, 1); fg.renderOrder = 6; g.add(fg);
-  g.userData = { fg: fg, w: w - 0.12 };
+// Big monster HP bar: one canvas sprite, thick white rim, dark track, bright
+// fill anchored left, and the HP number written inside so it reads at 300px.
+function hpBar(w, maxHp) {
+  var cv = document.createElement('canvas'); cv.width = 512; cv.height = 104;
+  var tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(w, w * 104 / 512, 1); sp.renderOrder = 6;
+  var g = new THREE.Group(); g.add(sp);
+  g.userData = { cv: cv, tex: tex, maxHp: maxHp };
+  setHpBar(g, 1, maxHp);
   return g;
 }
-function setHpBar(bar, frac) {
-  bar.userData.fg.scale.x = Math.max(0.001, bar.userData.w * clamp(frac, 0, 1));
-  bar.userData.fg.material.color.setHex(frac > 0.45 ? 0x7ee86e : (frac > 0.2 ? 0xffd76e : 0xff6e6e));
+function setHpBar(bar, frac, hp) {
+  var u = bar.userData, g = u.cv.getContext('2d');
+  frac = clamp(frac, 0, 1);
+  if (hp === undefined) hp = Math.round(frac * u.maxHp);
+  g.clearRect(0, 0, 512, 104);
+  function rr(x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  rr(4, 4, 504, 96, 46); g.fillStyle = '#fff8e7'; g.fill();          // thick white rim
+  rr(16, 16, 480, 72, 36); g.fillStyle = 'rgba(22,16,42,0.92)'; g.fill(); // dark track
+  if (frac > 0.01) {
+    g.save(); rr(16, 16, 480, 72, 36); g.clip();
+    g.fillStyle = frac > 0.45 ? '#57e85e' : (frac > 0.2 ? '#ffd76e' : '#ff5a5a');
+    g.fillRect(16, 16, 480 * frac, 72);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(16, 16, 480 * frac, 26);
+    g.restore();
+  }
+  g.font = '900 52px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(22,16,42,0.92)';
+  var txt = Math.max(0, Math.round(hp)) + ' / ' + u.maxHp;
+  g.strokeText(txt, 256, 55); g.fillStyle = '#ffffff'; g.fillText(txt, 256, 55);
+  u.tex.needsUpdate = true;
 }
 var monsters = [];
 function makeJelly(x, z, size) {
@@ -942,7 +966,7 @@ function makeJelly(x, z, size) {
     new THREE.MeshBasicMaterial({ color: 0x10102a, transparent: true, opacity: 0.3 }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; g.add(shadow);
   g.scale.setScalar(size);
-  var bar = hpBar(2.0); bar.position.y = 2.95; g.add(bar);
+  var bar = hpBar(3.1, 60); bar.position.y = 3.15; g.add(bar);
   var m = { kind: 'jelly', group: g, body: body, core: core, bar: bar, hp: 60, maxHp: 60,
     x: x, z: z, home: { x: x, z: z }, phase: rng() * 6, alive: true, hitFlash: 0, touchCd: 0, size: size };
   monsters.push(m); return m;
@@ -1002,9 +1026,9 @@ function makeWarden(x, z) {
   var shadow = new THREE.Mesh(new THREE.CircleGeometry(2.7, 24),
     new THREE.MeshBasicMaterial({ color: 0x10102a, transparent: true, opacity: 0.34 }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; g.add(shadow);
-  var bar = hpBar(4.6); bar.position.y = 9.0; g.add(bar);
+  var bar = hpBar(6.4, 320); bar.position.y = 9.15; g.add(bar);
   var label = labelSprite('Stone Warden', 1.25, '#ffb8a8');
-  label.position.y = 10.1; g.add(label);
+  label.position.y = 10.55; g.add(label);
   var m = { kind: 'warden', group: g, body: body, bar: bar, legs: legs, arms: arms, head: head,
     label: label, hp: 320, maxHp: 320, x: x, z: z, home: { x: x, z: z }, phase: 0, alive: true,
     hitFlash: 0, touchCd: 0, size: 1, slamT: -1 };
@@ -1441,9 +1465,12 @@ function refreshHud() {
   el('lanternCount').textContent = litCount() + ' / 5';
   el('jellyCount').textContent = state.jellies + ' / 3';
   el('seeds').textContent = 'Glowing seeds: ' + state.seeds + ' / 12';
-  var hearts = '';
-  for (var i = 0; i < 5; i++) hearts += i < state.hearts ? '♥' : '♡';
-  el('hearts').textContent = hearts;
+  var hpFrac = clamp(state.hp / state.maxHp, 0, 1);
+  el('hpfill').style.width = (hpFrac * 100).toFixed(1) + '%';
+  el('hpfill').style.background = hpFrac > 0.45
+    ? 'linear-gradient(180deg,#ff8a96,#e8324a)'
+    : (hpFrac > 0.2 ? 'linear-gradient(180deg,#ffd76e,#e88a1a)' : 'linear-gradient(180deg,#ff5a5a,#a80f22)');
+  el('hpnum').textContent = Math.max(0, Math.round(state.hp)) + ' / ' + state.maxHp;
   el('questObj').textContent = objectiveText() + '  ·  TASK ' + taskCount() + ' / 18';
   el('seeds').textContent = 'Seeds ' + state.seeds + ' / 12 · Landmarks ' + landmarkCount() + ' / 12';
   el('speedNum').textContent = String(Math.round(state.speedKmh));
@@ -1736,7 +1763,7 @@ function applyAttackHit() {
     if (d > 0.5 && (dx * fx + dz * fz) / d < 0.25) return; // must be in front
     var dmg = m.kind === 'warden' ? 26 : 30;
     m.hp -= dmg; m.hitFlash = 1;
-    setHpBar(m.bar, m.hp / m.maxHp);
+    setHpBar(m.bar, m.hp / m.maxHp, m.hp);
     damageNumber(m.group.position.x, m.kind === 'warden' ? 8.2 : 3.6, m.group.position.z,
       '-' + dmg, '#ffd76e');
     if (m.kind === 'jelly') { // knockback hop
@@ -1789,6 +1816,8 @@ function showReport() {
   el('rTime').textContent = SHOT ? '6:42' : fmtTime(performance.now() - state.startTime);
   el('report').style.display = 'block';
   el('banner').style.display = 'none'; el('speed').style.display = 'none';
+  var mm = el('minimap');
+  mm.style.right = 'auto'; mm.style.left = '20px'; mm.style.bottom = '18px';
   state.finished = true;
 }
 var pendingPickup = null;
@@ -1858,18 +1887,18 @@ function promptText() {
     if (d < bd) { bd = d; best = n; }
   });
   if (best) return 'E — Talk to ' + best.name;
-  if (dist2(hx, hz, 0, 40) < 5.2 && state.hearts < 5) return 'The fountain heals you ♥';
+  if (dist2(hx, hz, 0, 40) < 5.2 && state.hp < state.maxHp) return 'The fountain heals your HP';
   return '';
 }
 function hurtHero(fromX, fromZ) {
-  if (state.hearts <= 0) return;
-  state.hearts--; refreshHud();
-  damageNumber(hero.position.x, 3.6, hero.position.z, '-1 ♥', '#ff8a9a');
+  if (state.hp <= 0) return;
+  state.hp = Math.max(0, state.hp - 18); refreshHud();
+  damageNumber(hero.position.x, 3.6, hero.position.z, '-18', '#ff8a9a');
   var dx = hero.position.x - fromX, dz = hero.position.z - fromZ, d = Math.sqrt(dx * dx + dz * dz) || 1;
   hero.position.x += dx / d * 1.6; hero.position.z += dz / d * 1.6;
-  if (state.hearts <= 0) {
+  if (state.hp <= 0) {
     say('Nara', 'Raka! Rest by the fountain and try again.', 6);
-    hero.position.set(0, 0, 45); heroYaw = Math.PI; state.hearts = 5; refreshHud();
+    hero.position.set(0, 0, 45); heroYaw = Math.PI; state.hp = state.maxHp; refreshHud();
   }
 }
 
@@ -1968,9 +1997,9 @@ function updateHero(dt) {
   while (dy < -Math.PI) dy += Math.PI * 2;
   hero.rotation.y += dy * Math.min(1, dt * 12);
   // fountain healing
-  if (dist2(hero.position.x, hero.position.z, 0, 40) < 5.2 && state.hearts < 5 && !SHOT) {
-    state.hearts = 5; refreshHud();
-    say('Fountain', 'Warm water mends your hearts. ♥♥♥♥♥');
+  if (dist2(hero.position.x, hero.position.z, 0, 40) < 5.2 && state.hp < state.maxHp && !SHOT) {
+    state.hp = state.maxHp; refreshHud();
+    say('Fountain', 'Warm water mends your HP. 100 / 100');
   }
   // attack timing: draw, slash, sheathe
   if (attackT >= 0 && actions.attack) {
@@ -2201,7 +2230,7 @@ function stageShot(n) {
     // blooming south behind him, frozen lake/ruins/summit ahead in the vista,
     // two lit lantern beams in the sky. Traversal + world rule in one picture.
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
-    state.jellies = 3; state.seeds = 4; state.hearts = 5;
+    state.jellies = 3; state.seeds = 4; state.hp = 100;
     state.lanterns = [true, true, false, false, false];
     state.rodeCart = true; state.speedKmh = 38; state.dist = 1240;
     LANDMARKS.slice(0, 5).forEach(function (lm) { state.landmarks[lm[0]] = true; });
@@ -2220,7 +2249,7 @@ function stageShot(n) {
     camera.lookAt(-3.0, 2.8, 4);
   } else if (n === '2') {
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true };
-    state.jellies = 3; state.seeds = 7; state.hearts = 5; state.rodeCart = true; state.dist = 1610;
+    state.jellies = 3; state.seeds = 7; state.hp = 100; state.rodeCart = true; state.dist = 1610;
     state.lanterns = [true, true, false, false, false];
     LANDMARKS.slice(0, 7).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
@@ -2230,7 +2259,8 @@ function stageShot(n) {
     toggleMap(true);
   } else if (n === '3') {
     // Lake-shore combat: mid-slash, jellies in front, Warden and cave behind.
-    state.talked = true; state.talkedTo = { Bimo: true }; state.jellies = 1; state.seeds = 5; state.hearts = 4; state.rodeCart = true; state.dist = 1980; LANDMARKS.slice(0, 8).forEach(function (lm) { state.landmarks[lm[0]] = true; });
+    state.talked = true; state.talkedTo = { Bimo: true }; state.jellies = 1; state.seeds = 5; state.hp = 82; // one -18 hit taken
+    state.rodeCart = true; state.dist = 1980; LANDMARKS.slice(0, 8).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, false, false, false];
     hero.position.set(1.35, 0, -12.4);
     heroYaw = Math.atan2(-0.75, -1); hero.rotation.y = heroYaw;
@@ -2242,13 +2272,13 @@ function stageShot(n) {
     slashArc.material.opacity = 0.85;
     var j = monsters.filter(function (m) { return m.kind === 'jelly'; });
     j[0].group.position.set(-1.5, 0.35, -15.9); j[0].group.rotation.y = 2.5;
-    j[0].hp = 30; setHpBar(j[0].bar, 0.5); // one -30 hit taken
+    j[0].hp = 30; setHpBar(j[0].bar, 0.5, 30); // one -30 hit taken
     j[1].group.position.set(2.3, 0.2, -17.3); j[1].group.rotation.y = 3.0;
-    j[1].hp = 30; setHpBar(j[1].bar, 0.5);
+    j[1].hp = 30; setHpBar(j[1].bar, 0.5, 30);
     j[2].alive = false; j[2].group.visible = false;
-    warden.group.position.set(-6.2, 0, -24.5);
-    warden.group.rotation.y = Math.atan2(hero.position.x + 6.2, hero.position.z + 24.5);
-    warden.hp = 268; setHpBar(warden.bar, 268 / 320); // two -26 hits taken
+    warden.group.position.set(2.2, 0, -31.5);
+    warden.group.rotation.y = Math.atan2(hero.position.x - 2.2, hero.position.z + 31.5);
+    warden.hp = 268; setHpBar(warden.bar, 268 / 320, 268); // two -26 hits taken
     warden.arms[0].rotation.x = -2.2; warden.arms[1].rotation.x = -2.2; // about to slam
     damageNumber(-3.1, 4.35, -15.9, '-30', '#ffd76e'); // clear of HP bars and the Warden's face
     damageNumber(1.35, 5.0, -17.3, '-30', '#ffe98a');
@@ -2256,7 +2286,7 @@ function stageShot(n) {
     camera.lookAt(-2.4, 2.6, -18.5);
   } else if (n === '4') {
     // Summit Gate open, whole valley blooming behind the celebrating friends.
-    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 9; state.hearts = 5; state.rodeCart = true; state.dist = 3420; LANDMARKS.slice(0, 11).forEach(function (lm) { state.landmarks[lm[0]] = true; });
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 9; state.hp = 100; state.rodeCart = true; state.dist = 3420; LANDMARKS.slice(0, 11).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, true, true, true];
     state.wardenDown = true; state.gateOpen = true;
     monsters.forEach(function (m) {
@@ -2319,6 +2349,6 @@ function animate() {
   if (firstFrame) { firstFrame = false; window.__ready = true; }
 }
 animate();
-window.__game = { hero: hero, npcs: npcs, state: state, cart: cart, tasks: taskCount, landmarks: landmarkCount, action: function () { return currentName; },
+window.__game = { hero: hero, npcs: npcs, monsters: monsters, state: state, cart: cart, tasks: taskCount, landmarks: landmarkCount, action: function () { return currentName; },
   sitting: function () { return sitting; } };
 })();
