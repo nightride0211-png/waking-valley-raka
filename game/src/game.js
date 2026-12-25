@@ -630,7 +630,7 @@ function shrineLantern(i) {
   var label = labelSprite((i + 1) + ' · ' + LANTERN_NAMES[i], 0.92);
   label.position.set(x, 8.35, z); scene.add(label);
   colliders.push({ x: x, z: z, r: 1.55 });
-  lanterns.push({ group: g, flame: flame, light: light, snow: snow, halo: halo, beam: beam, x: x, z: z, kindle: 0 });
+  lanterns.push({ group: g, flame: flame, light: light, snow: snow, halo: halo, beam: beam, label: label, x: x, z: z, kindle: 0 });
 }
 for (var li = 0; li < 5; li++) shrineLantern(li);
 
@@ -1136,7 +1136,9 @@ function applyHeroColors(mesh) {
 // the hip while idle/walking/sitting, held in the right hand during the Attack
 // preset. Draw first, then slash; the blade is one rigid straight piece.
 var swordGroup = null, scabbardGroup = null, swordBones = {}, swordRest = {};
-var GRIP_EULER = [0, 0, 0], GRIP_OFFSET = [0, 0, 0];
+// Grip transform in RightHand bone space: offset from the wrist bone origin
+// into the fist, plus the blade's rotation relative to the hand bone axes.
+var GRIP_EULER = [Math.PI, 0, 0], GRIP_OFFSET = [0, 0.08, 0];
 var SHEATH_POS = new THREE.Vector3(0.185, 1.005, 0.03); // model units, body height 1.9
 var SHEATH_DIR = new THREE.Vector3(0.34, -1, -0.17).normalize();
 function buildSword() {
@@ -1216,10 +1218,12 @@ function updateSword() {
   var gripPos = SHEATH_POS.clone().addScaledVector(SHEATH_DIR, -0.1);
   var sheathed = new THREE.Matrix4().multiplyMatrices(sheathedBase,
     new THREE.Matrix4().compose(gripPos, _bladeQ, new THREE.Vector3(1, 1, 1)));
-  // Held = hand-bone delta applied to the sword's rest (sheathed) transform,
-  // so the grip stays in the fist and the rigid blade follows the arm.
-  var held = follow('RightHand', new THREE.Matrix4())
-    .multiply(new THREE.Matrix4().compose(gripPos, _bladeQ, new THREE.Vector3(1, 1, 1)))
+  // Held = the sword parented to the RightHand bone itself (hand transform in
+  // model space, then the grip offset/rotation in hand-bone space), so the
+  // grip is inside the fist at every point of the slash. The old formula
+  // applied the hand's motion delta to the hip/sheath position, which left
+  // the sword floating beside the head while both hands were empty.
+  var held = new THREE.Matrix4().multiplyMatrices(invParent, swordBones.RightHand.matrixWorld)
     .multiply(new THREE.Matrix4().makeTranslation(GRIP_OFFSET[0], GRIP_OFFSET[1], GRIP_OFFSET[2]))
     .multiply(new THREE.Matrix4().makeRotationFromEuler(
       new THREE.Euler(GRIP_EULER[0], GRIP_EULER[1], GRIP_EULER[2], 'YXZ')));
@@ -1588,8 +1592,14 @@ function drawWorldMap() {
     g.beginPath(); g.arc(q[0], q[1], 17, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#33241a'; g.font = '900 21px Georgia'; g.textAlign = 'center';
     g.fillText(String(i3 + 1), q[0], q[1] + 7);
-    g.font = '800 16px Georgia'; g.fillStyle = '#2a2144';
-    g.fillText(LANTERN_NAMES[i3], q[0] + (i3 === 3 ? 34 : (i3 === 1 ? -58 : 0)), q[1] + (i3 === 3 ? -26 : (i3 === 1 ? 6 : 38)));
+    g.font = '800 16px Georgia';
+    // Pinewood label goes up-left so the hero "R" marker (staged beside that
+    // lantern) never covers its last letters.
+    var lx = q[0] + (i3 === 3 ? 34 : (i3 === 1 ? -72 : 0));
+    var ly = q[1] + (i3 === 3 ? -26 : (i3 === 1 ? -24 : 38));
+    g.lineWidth = 4; g.strokeStyle = 'rgba(255,248,231,0.85)';
+    g.strokeText(LANTERN_NAMES[i3], lx, ly);
+    g.fillStyle = '#2a2144'; g.fillText(LANTERN_NAMES[i3], lx, ly);
   });
   // region names
   g.font = '900 27px Georgia'; g.textAlign = 'center';
@@ -2261,7 +2271,9 @@ function stageShot(n) {
     setClipPose('idle', 0.3);
     drawBlend = 0;
     npcs.forEach(function (n) { if (n.label) n.label.visible = false; });
-    lanterns.forEach(function (L) { /* labels stay: numbered route proof */ });
+    // Summit Lantern label sits behind the gate post from this camera and
+    // read as clipped text ("…mit Lantern"); hide just that one label.
+    if (lanterns[4] && lanterns[4].label) lanterns[4].label.visible = false;
     var spots = [[nara, -2.6, -58.6], [bimo, 3.4, -58.8], [sari, 5.6, -59.6], [dito, 2.1, -57.9]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
