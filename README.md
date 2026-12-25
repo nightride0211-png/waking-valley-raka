@@ -4,12 +4,14 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/nightride0211-png/waking-valley-raka/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/nightride0211-png/waking-valley-raka/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
-An open-world adventure in one frozen valley at dusk. The valley is asleep:
-snow and ice hold every region still. Raka crosses the whole valley on foot —
-village, pinewood, lake, cave ruins, summit gate — and lights the five shrine
-lanterns one by one. Each lit lantern thaws and blooms its region in front of
-you: ice melts, grass and flowers return, warm light spreads, and the route
-onward opens. A Stone Warden guards the Summit Gate at the top of the valley.
+An open-world adventure in one frozen valley at dawn: 5 districts, 12 named
+landmarks, 18 tasks, one rideable wind-cart. The valley is asleep: snow and
+ice hold every region still. Raka crosses the whole valley on foot or by
+wind-cart — Ember Village, Pinewood, Mirror Lake, Cave Ruins, Summit Gate —
+and lights the five shrine lanterns one by one. Each lit lantern thaws and
+blooms its district in front of you and throws a beam of light into the sky:
+ice melts, grass and flowers return, warm light spreads, and the route onward
+opens. A Stone Warden guards the Summit Gate at the top of the valley.
 
 ## How to play
 
@@ -20,11 +22,13 @@ server, e.g. `node serve.ts`). No network is needed; everything is local.
 - **Mouse drag** — rotate camera · **wheel** — zoom
 - **Space / click** — sword attack
 - **E** — talk, light a lantern, pick up a glowing seed
-- **C** — sit / stand · **M** — world map
+- **C** — sit / stand · **M** — world map (atlas)
+- **F** — ride / park the wind-cart (W/S drive, A/D steer; speedometer in km/h)
 
-Quest: talk to Nara the mage, defeat the 3 jelly monsters, light the 5 shrine
-lanterns region by region, defeat the Stone Warden, and open the Summit Gate.
-Collect glowing seeds along the route. Hearts refill at the village fountain.
+18 tasks: talk to Nara, Bimo, Sari and Dito; defeat the 3 jelly monsters;
+light the 5 shrine lanterns district by district; defeat the Stone Warden;
+open the Summit Gate; collect 12 glowing seeds; ride the wind-cart; discover
+all 12 named landmarks. Hearts refill at the village fountain.
 
 ## Credits
 

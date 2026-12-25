@@ -21,9 +21,9 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.28;
 var scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x8d86b8, 68, 185);
+scene.fog = new THREE.Fog(0xa8c8e8, 80, 230);
 var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 420);
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -36,9 +36,9 @@ window.addEventListener('resize', resize); resize();
 (function sky() {
   var cv = document.createElement('canvas'); cv.width = 32; cv.height = 512;
   var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#1d2a5e'); gr.addColorStop(0.42, '#4a4a86');
-  gr.addColorStop(0.68, '#9a6a9e'); gr.addColorStop(0.86, '#e8906a');
-  gr.addColorStop(1, '#ffc98a');
+  gr.addColorStop(0, '#2e7cc4'); gr.addColorStop(0.42, '#6db3e8');
+  gr.addColorStop(0.68, '#bfe0f2'); gr.addColorStop(0.86, '#ffe0ae');
+  gr.addColorStop(1, '#fff0c8');
   g.fillStyle = gr; g.fillRect(0, 0, 32, 512);
   var tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   var dome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16),
@@ -47,13 +47,13 @@ window.addEventListener('resize', resize); resize();
   // low sun disc + early stars
   var sun = new THREE.Mesh(new THREE.CircleGeometry(13, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
-  sun.position.set(-150, 34, -240); sun.lookAt(0, 10, 0); scene.add(sun);
+  sun.position.set(-150, 74, -240); sun.lookAt(0, 10, 0); scene.add(sun);
   var moon = new THREE.Mesh(new THREE.CircleGeometry(11, 32),
     new THREE.MeshBasicMaterial({ color: 0xf6efdc, fog: false }));
-  moon.position.set(-46, 122, -250); moon.lookAt(0, 8, 0); scene.add(moon);
+  moon.position.set(-46, 122, -250); moon.visible=false; moon.lookAt(0, 8, 0); scene.add(moon);
   var moonHalo = new THREE.Mesh(new THREE.CircleGeometry(21, 32),
     new THREE.MeshBasicMaterial({ color: 0xcfd8ff, fog: false, transparent: true, opacity: 0.22 }));
-  moonHalo.position.set(-46, 122, -252); moonHalo.lookAt(0, 8, 0); scene.add(moonHalo);
+  moonHalo.position.set(-46, 122, -252); moonHalo.visible=false; moonHalo.lookAt(0, 8, 0); scene.add(moonHalo);
   var starGeo = new THREE.BufferGeometry(), pts = [];
   for (var i = 0; i < 420; i++) {
     var th = rng() * Math.PI * 2, ph = rr(0.12, 1.15);
@@ -61,18 +61,29 @@ window.addEventListener('resize', resize); resize();
   }
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial(
-    { color: 0xfff4d6, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
+    { color: 0xfff4d6, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.0 })));
+  // puffy dawn clouds
+  for (var ci2 = 0; ci2 < 16; ci2++) {
+    var cg = new THREE.Group();
+    var cx3 = rr(-190, 190), cy3 = rr(52, 92), cz3 = rr(-210, 60);
+    for (var cp2 = 0; cp2 < 5; cp2++) {
+      var puff = new THREE.Mesh(new THREE.SphereGeometry(rr(5, 11), 12, 9),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, fog: false }));
+      puff.position.set(cp2 * rr(5, 8) - 14, rr(-1.5, 1.5), rr(-2, 2)); puff.scale.y = 0.42; cg.add(puff);
+    }
+    cg.position.set(cx3, cy3, cz3); scene.add(cg);
+  }
 })();
 
-var hemi = new THREE.HemisphereLight(0xbdc8ff, 0x5a4a5e, 0.72); scene.add(hemi);
-var sunLight = new THREE.DirectionalLight(0xffc490, 2.1);
+var hemi = new THREE.HemisphereLight(0xd8ecff, 0x7a9a6e, 1.05); scene.add(hemi);
+var sunLight = new THREE.DirectionalLight(0xffe2b0, 2.6);
 sunLight.position.set(-55, 62, -80); sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.left = -85; sunLight.shadow.camera.right = 85;
 sunLight.shadow.camera.top = 85; sunLight.shadow.camera.bottom = -85;
 sunLight.shadow.camera.far = 260; sunLight.shadow.bias = -0.0006;
 scene.add(sunLight);
-scene.add(new THREE.AmbientLight(0x8890c8, 0.22));
+scene.add(new THREE.AmbientLight(0xcfe4ff, 0.35));
 
 // ---------- small builders ----------
 function mat(color, opt) {
@@ -116,8 +127,10 @@ var ROUTE = [[0, 47], [5, 38], [7, 31], [2, 23], [-4, 15], [-3, 6], [3, -2],
 var state = {
   talked: false, jellies: 0, lanterns: [false, false, false, false, false],
   wardenDown: false, gateOpen: false, seeds: 0, hearts: 5, startTime: performance.now(),
-  finished: false, objective: 0
+  finished: false, objective: 0,
+  landmarks: {}, talkedTo: {}, rodeCart: false, dist: 0, speedKmh: 0
 };
+function landmarkCount() { return Object.keys(state.landmarks).length; }
 function litCount() { return state.lanterns.filter(Boolean).length; }
 
 // thaw factor at a point: 0 frozen, 1 blooming (lit lanterns warm a wide radius)
@@ -610,10 +623,14 @@ function shrineLantern(i) {
   halo.scale.set(6.4, 6.4, 1); halo.position.y = 4.55; halo.renderOrder = 4; g.add(halo);
   var light = new THREE.PointLight(0xffb45e, 0, 30, 1.7);
   light.position.set(x, 4.8, z); scene.add(light);
+  var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.05, 46, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  beam.position.set(x, 27, z); beam.renderOrder = 5; scene.add(beam);
   var label = labelSprite((i + 1) + ' · ' + LANTERN_NAMES[i], 0.92);
   label.position.set(x, 8.35, z); scene.add(label);
   colliders.push({ x: x, z: z, r: 1.55 });
-  lanterns.push({ group: g, flame: flame, light: light, snow: snow, halo: halo, x: x, z: z, kindle: 0 });
+  lanterns.push({ group: g, flame: flame, light: light, snow: snow, halo: halo, beam: beam, x: x, z: z, kindle: 0 });
 }
 for (var li = 0; li < 5; li++) shrineLantern(li);
 
@@ -852,7 +869,7 @@ function addNpc(o, name, title, x, z, lines, behaviour) {
   var label = labelSprite(name + ' · ' + title, 0.62);
   label.position.y = (o.height + 1.3) / p.group.scale.x;
   p.group.add(label);
-  p.name = name; p.lines = lines; p.lineIdx = 0; p.behaviour = behaviour;
+  p.label = label; p.name = name; p.lines = lines; p.lineIdx = 0; p.behaviour = behaviour;
   p.home = { x: x, z: z }; p.target = { x: x, z: z }; p.wait = rr(0, 3); p.moving = false;
   npcs.push(p); return p;
 }
@@ -989,7 +1006,7 @@ function makeWarden(x, z) {
   var label = labelSprite('Stone Warden', 1.25, '#ffb8a8');
   label.position.y = 10.1; g.add(label);
   var m = { kind: 'warden', group: g, body: body, bar: bar, legs: legs, arms: arms, head: head,
-    hp: 320, maxHp: 320, x: x, z: z, home: { x: x, z: z }, phase: 0, alive: true,
+    label: label, hp: 320, maxHp: 320, x: x, z: z, home: { x: x, z: z }, phase: 0, alive: true,
     hitFlash: 0, touchCd: 0, size: 1, slamT: -1 };
   monsters.push(m); return m;
 }
@@ -1020,7 +1037,7 @@ function damageNumber(x, y, z, text, color) {
   g.strokeText(text, 128, 64); g.fillStyle = color || '#ffd76e'; g.fillText(text, 128, 64);
   var tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sp.scale.set(2.3, 1.15, 1); sp.position.set(x, y, z); scene.add(sp);
+  sp.scale.set(3.4, 1.7, 1); sp.position.set(x, y, z); scene.add(sp);
   damageSprites.push({ sp: sp, t: 0 });
 }
 
@@ -1127,12 +1144,15 @@ function buildSword() {
   var gold = new THREE.MeshStandardMaterial({ color: 0xe8c97a, metalness: 0.55, roughness: 0.35 });
   var leather = mat(0x5a3a26);
   swordGroup = new THREE.Group();
-  part(swordGroup, new THREE.BoxGeometry(0.054, 0.54, 0.012), steel, 0, 0.37, 0);
+  part(swordGroup, new THREE.BoxGeometry(0.105, 0.62, 0.03), steel, 0, 0.42, 0);
+  var glowEdge = part(swordGroup, new THREE.BoxGeometry(0.125, 0.62, 0.012),
+    new THREE.MeshBasicMaterial({ color: 0xffe98a, transparent: true, opacity: 0.55 }), 0, 0.42, 0);
+  glowEdge.castShadow = false;
   part(swordGroup, new THREE.BoxGeometry(0.012, 0.5, 0.016),
     new THREE.MeshStandardMaterial({ color: 0xaebfd2, metalness: 0.6, roughness: 0.35 }), 0, 0.37, 0);
-  var tip = part(swordGroup, new THREE.ConeGeometry(0.04, 0.14, 4), steel, 0, 0.71, 0);
-  tip.scale.set(0.68, 1, 0.16); tip.rotation.y = Math.PI / 4;
-  part(swordGroup, new THREE.BoxGeometry(0.18, 0.028, 0.05), gold, 0, 0.095, 0); // guard
+  var tip = part(swordGroup, new THREE.ConeGeometry(0.075, 0.18, 4), steel, 0, 0.82, 0);
+  tip.scale.set(0.72, 1, 0.3); tip.rotation.y = Math.PI / 4;
+  part(swordGroup, new THREE.BoxGeometry(0.26, 0.04, 0.07), gold, 0, 0.095, 0); // guard
   [-1, 1].forEach(function (side) {
     part(swordGroup, new THREE.SphereGeometry(0.03, 10, 8), gold, side * 0.09, 0.095, 0);
   });
@@ -1299,6 +1319,98 @@ new THREE.GLTFLoader().load('assets/raka-animasi-kecil.glb', function (g) {
     'Raka could not load. Please reload the page.';
 });
 
+
+// ---------- wind-cart (rideable vehicle) + 12 named landmarks ----------
+var cart = { group: null, wheels: [], sail: null, yaw: Math.PI, speed: 0, riding: false };
+(function buildCart() {
+  var g = new THREE.Group(); g.position.set(3.2, 0, 43.5); g.rotation.y = Math.PI; scene.add(g);
+  var wood = mat(0x9a6e42), wood2 = mat(0x7a5230), red = mat(0xc44a3c);
+  part(g, new THREE.BoxGeometry(1.9, 0.22, 3.1), wood, 0, 0.78, 0);            // bed
+  part(g, new THREE.BoxGeometry(1.9, 0.55, 0.16), wood2, 0, 1.12, -1.5);       // back board
+  [-0.88, 0.88].forEach(function (sx) { part(g, new THREE.BoxGeometry(0.14, 0.5, 3.1), wood2, sx, 1.1, 0); });
+  part(g, new THREE.BoxGeometry(1.5, 0.42, 0.7), red, 0, 1.08, -0.85);         // bench cushion
+  part(g, new THREE.BoxGeometry(0.62, 0.62, 0.62), mat(0xb5503c), -0.5, 1.2, 1.05); // crates
+  part(g, new THREE.BoxGeometry(0.5, 0.5, 0.5), mat(0xe8a33c), 0.42, 1.14, 1.12);
+  part(g, new THREE.CylinderGeometry(0.09, 0.11, 4.6, 8), wood2, 0, 3.0, 0.55); // mast
+  // triangular sail (canvas texture with sun emblem)
+  var scv = document.createElement('canvas'); scv.width = scv.height = 256;
+  var sg = scv.getContext('2d'); sg.fillStyle = '#fff3d0'; sg.fillRect(0, 0, 256, 256);
+  sg.fillStyle = '#e86a3c'; sg.beginPath(); sg.arc(96, 92, 46, 0, 7); sg.fill();
+  sg.fillStyle = '#ffd76e'; sg.beginPath(); sg.arc(96, 92, 30, 0, 7); sg.fill();
+  sg.fillStyle = '#2e7d6e'; sg.fillRect(0, 196, 256, 26);
+  var stex = new THREE.CanvasTexture(scv); stex.colorSpace = THREE.SRGBColorSpace;
+  var sailGeo = new THREE.BufferGeometry();
+  sailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    0, 5.15, 0.55,  0, 1.55, 0.55,  0, 1.85, -1.85]), 3));
+  sailGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0]), 2));
+  sailGeo.computeVertexNormals();
+  cart.sail = new THREE.Mesh(sailGeo, new THREE.MeshStandardMaterial({
+    map: stex, side: THREE.DoubleSide, roughness: 0.9 }));
+  cart.sail.castShadow = true; g.add(cart.sail);
+  part(g, new THREE.CylinderGeometry(0.05, 0.05, 2.6, 7), wood2, 0, 1.72, -0.62).rotation.x = Math.PI / 2.25;
+  var flag = part(g, new THREE.ConeGeometry(0.34, 1.15, 4), mat(0xe86a3c, { emissive: 0x883311, emissiveIntensity: 0.5 }), 0, 5.42, 0.1);
+  flag.rotation.z = Math.PI / 2; flag.scale.z = 0.25;
+  [[-1.02, 1.05], [1.02, 1.05], [-1.02, -1.05], [1.02, -1.05]].forEach(function (wp) {
+    var w = new THREE.Group(); w.position.set(wp[0], 0.52, wp[1]); g.add(w);
+    var tire = part(w, new THREE.TorusGeometry(0.46, 0.13, 10, 22), mat(0x4a3226));
+    tire.rotation.y = Math.PI / 2;
+    for (var sp = 0; sp < 3; sp++) {
+      var spoke = part(w, new THREE.BoxGeometry(0.07, 0.86, 0.07), mat(0xe8c97a));
+      spoke.rotation.x = sp * Math.PI / 3;
+    }
+    part(w, new THREE.SphereGeometry(0.15, 10, 8), mat(0xc44a3c));
+    cart.wheels.push(w);
+  });
+  var lamp = part(g, new THREE.OctahedronGeometry(0.3),
+    mat(0xffd76e, { emissive: 0xffa63c, emissiveIntensity: 2.2 }), 0, 1.55, 1.62);
+  lamp.scale.y = 1.5; lamp.castShadow = false;
+  var cl = labelSprite('Wind-Cart · F to ride', 0.8, '#ffe9a3');
+  cl.position.set(0, 6.15, 0); g.add(cl); cart.label = cl;
+  cart.group = g;
+})();
+var LANDMARKS = [
+  ['Ember Fountain', 0, 40], ['Sari’s Market Stall', -6, 37], ['Village Lantern', 7, 31],
+  ['Old Pine Arch', -2, 21], ['Pinewood Lantern', -4, 15], ['Mushroom Hollow', -16, 6],
+  ['Mirror Bridge', 8, -8], ['Lake Lantern', 16, -8], ['Sunken Bell', 24, -16],
+  ['Ruins Lantern', -11, -30], ['Cave Mouth', -19, -33], ['Summit Gate', 0, -52]
+];
+LANDMARKS.forEach(function (lm) {
+  part(scene, new THREE.CylinderGeometry(0.09, 0.12, 2.6, 7), mat(0x6b4630), lm[1] + 2.9, 1.3, lm[2] - 2.3);
+  var board = part(scene, new THREE.BoxGeometry(1.7, 0.62, 0.1), mat(0x8a5a34), lm[1] + 2.9, 2.55, lm[2] - 2.3);
+  board.rotation.y = 0.5;
+  var gem = part(scene, new THREE.OctahedronGeometry(0.2),
+    mat(0x5ec8e8, { emissive: 0x2a7ab8, emissiveIntensity: 1.6 }), lm[1] + 2.9, 3.15, lm[2] - 2.3);
+  gem.castShadow = false;
+});
+function taskCount() {
+  var t = 0;
+  if (state.talked) t++;
+  ['Bimo', 'Sari', 'Dito'].forEach(function (n) { if (state.talkedTo[n]) t++; });
+  t += Math.min(3, state.jellies);
+  t += litCount();
+  if (state.wardenDown) t++;
+  if (state.gateOpen) t++;
+  if (state.seeds >= 6) t++;
+  if (state.seeds >= 12) t++;
+  if (state.rodeCart) t++;
+  if (landmarkCount() >= 6) t++;
+  if (landmarkCount() >= 12) t++;
+  return t; // of 18
+}
+function toggleCart() {
+  if (!heroReady || mapOpen || sitting) return;
+  if (cart.riding) {
+    cart.riding = false; cart.speed = 0;
+    hero.position.x += Math.cos(cart.yaw) * 2.2; hero.position.z -= Math.sin(cart.yaw) * 2.2;
+    hero.position.y = 0; say('Wind-Cart', 'Parked. The valley road is yours on foot again.');
+    refreshHud(); return;
+  }
+  if (dist2(hero.position.x, hero.position.z, cart.group.position.x, cart.group.position.z) > 4.2) return;
+  cart.riding = true; state.rodeCart = true;
+  say('Wind-Cart', 'W/S drive · A/D steer · F hop off. Cross the whole valley!');
+  refreshHud();
+}
+
 // ---------- HUD / quest ----------
 var el = function (id) { return document.getElementById(id); };
 var QUEST_STEPS = [
@@ -1326,7 +1438,11 @@ function refreshHud() {
   var hearts = '';
   for (var i = 0; i < 5; i++) hearts += i < state.hearts ? '♥' : '♡';
   el('hearts').textContent = hearts;
-  el('questObj').textContent = objectiveText();
+  el('questObj').textContent = objectiveText() + '  ·  TASK ' + taskCount() + ' / 18';
+  el('seeds').textContent = 'Seeds ' + state.seeds + ' / 12 · Landmarks ' + landmarkCount() + ' / 12';
+  el('speedNum').textContent = String(Math.round(state.speedKmh));
+  el('speedMode').textContent = cart.riding ? 'Wind-cart' : 'On foot';
+  el('distNum').textContent = Math.round(state.dist) + ' m travelled';
   var done = [state.talked, state.jellies >= 3, litCount() >= 5, state.wardenDown, state.gateOpen];
   var counts = ['', ' ' + state.jellies + '/3', ' ' + litCount() + '/5', '', ''];
   el('questSteps').innerHTML = QUEST_STEPS.map(function (s, i) {
@@ -1376,8 +1492,8 @@ function drawMinimap() {
   g.fillStyle = '#ffffff'; g.strokeStyle = '#c44a5e'; g.lineWidth = 2.5;
   g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke();
   g.restore();
-  g.fillStyle = '#ffe9a3'; g.font = '800 17px Georgia'; g.textAlign = 'left';
-  g.fillText('VALLEY MAP', 12, 24);
+  g.fillStyle = '#ffe9a3'; g.font = '800 19px Georgia'; g.textAlign = 'center';
+  g.fillText('VALLEY MAP', W / 2, H - 26);
 }
 var mapOpen = false;
 function drawWorldMap() {
@@ -1473,7 +1589,7 @@ function drawWorldMap() {
     g.fillStyle = '#33241a'; g.font = '900 21px Georgia'; g.textAlign = 'center';
     g.fillText(String(i3 + 1), q[0], q[1] + 7);
     g.font = '800 16px Georgia'; g.fillStyle = '#2a2144';
-    g.fillText(LANTERN_NAMES[i3], q[0] + (i3 === 3 ? 34 : 0), q[1] + (i3 === 3 ? -26 : 38));
+    g.fillText(LANTERN_NAMES[i3], q[0] + (i3 === 3 ? 34 : (i3 === 1 ? -58 : 0)), q[1] + (i3 === 3 ? -26 : (i3 === 1 ? 6 : 38)));
   });
   // region names
   g.font = '900 27px Georgia'; g.textAlign = 'center';
@@ -1482,6 +1598,14 @@ function drawWorldMap() {
     var q = P(r[1], r[2]);
     g.lineWidth = 6; g.strokeStyle = 'rgba(255,248,231,0.85)';
     g.strokeText(r[0], q[0], q[1]); g.fillStyle = '#33241a'; g.fillText(r[0], q[0], q[1]);
+  });
+  // landmark gems
+  LANDMARKS.forEach(function (lm) {
+    var q = P(lm[1], lm[2]);
+    g.fillStyle = state.landmarks[lm[0]] ? '#5ec8e8' : 'rgba(120,140,170,0.75)';
+    g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4);
+    g.fillRect(-6, -6, 12, 12); g.restore();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.strokeRect(q[0] - 6, q[1] - 6, 12, 12);
   });
   // hero marker
   var hp3 = P(hero.position.x, hero.position.z);
@@ -1522,15 +1646,16 @@ function drawWorldMap() {
   g.fillText('Jellies ' + state.jellies + ' / 3', px, 518);
   g.font = '700 20px Georgia'; g.fillStyle = '#ffe9a3';
   g.fillText('Glowing seeds ' + state.seeds + ' / 12', px, 552);
+  g.font = '900 24px Georgia'; g.fillStyle = '#9ad8ff';
+  g.fillText('Landmarks ' + landmarkCount() + ' / 12', px, 590);
+  g.fillText('Tasks ' + taskCount() + ' / 18 · 5 districts', px, 624);
   g.font = 'italic 16.5px Georgia'; g.fillStyle = '#cfc4ee';
-  g.fillText('Gold = lit and blooming.', px, 596);
-  g.fillText('Grey = still asleep in ice.', px, 620);
-  g.fillText('Press M to close the map.', px, 652);
+  g.fillText('Gold = thawed · Grey = frozen · M close', px, 654);
 }
 function toggleMap(force) {
   mapOpen = force !== undefined ? force : !mapOpen;
   el('mapwrap').style.display = mapOpen ? 'flex' : 'none';
-  ['title', 'counts', 'quest', 'controls', 'minimap', 'prompt', 'bubble', 'report', 'vignette']
+  ['title', 'counts', 'quest', 'controls', 'minimap', 'prompt', 'bubble', 'report', 'vignette', 'banner', 'speed']
     .forEach(function (id) {
       if (id === 'report' && !mapOpen) return; // report manages its own display
       if (id === 'bubble' || id === 'prompt') { if (mapOpen) el(id).style.display = 'none'; return; }
@@ -1547,8 +1672,9 @@ window.addEventListener('keydown', function (e) {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(key) >= 0) e.preventDefault();
   if (e.repeat || SHOT) return;
   if (key === ' ') doAttack();
-  else if (key === 'e' || key === 'f') interact();
-  else if (key === 'c') toggleSit();
+  else if (key === 'e') interact();
+  else if (key === 'f') toggleCart();
+  else if (key === 'c' && !cart.riding) toggleSit();
   else if (key === 'm') toggleMap();
 });
 window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
@@ -1577,14 +1703,14 @@ function faceToward(x, z) { heroYaw = Math.atan2(x - hero.position.x, z - hero.p
 // ---------- actions: attack, talk, light, pick up, open ----------
 var slashArc = null;
 (function makeSlash() {
-  var geo = new THREE.TorusGeometry(1.6, 0.13, 8, 24, 1.9);
+  var geo = new THREE.TorusGeometry(1.85, 0.24, 8, 24, 1.9);
   slashArc = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
     color: 0xfff3c8, transparent: true, opacity: 0, depthWrite: false }));
   slashArc.visible = false; scene.add(slashArc);
 })();
 var attackHitDone = false;
 function doAttack() {
-  if (sitting || mapOpen) return;
+  if (sitting || mapOpen || cart.riding) return;
   if (playOnce('attack')) attackHitDone = false;
 }
 function applyAttackHit() {
@@ -1646,8 +1772,11 @@ function showReport() {
   el('rLanterns').textContent = litCount() + ' / 5';
   el('rMonsters').textContent = String(state.jellies + (state.wardenDown ? 1 : 0));
   el('rSeeds').textContent = state.seeds + ' / 12';
+  el('rLandmarks').textContent = landmarkCount() + ' / 12';
+  el('rTasks').textContent = taskCount() + ' / 18';
   el('rTime').textContent = SHOT ? '6:42' : fmtTime(performance.now() - state.startTime);
   el('report').style.display = 'block';
+  el('banner').style.display = 'none'; el('speed').style.display = 'none';
   state.finished = true;
 }
 var pendingPickup = null;
@@ -1691,11 +1820,16 @@ function interact() {
     best.group.rotation.y = Math.atan2(hx - best.group.position.x, hz - best.group.position.z);
     say(best.name, best.lines[best.lineIdx % best.lines.length], 5);
     best.lineIdx++;
-    if (best === nara && !state.talked) { state.talked = true; refreshHud(); }
+    state.talkedTo[best.name] = true;
+    if (best === nara && !state.talked) { state.talked = true; }
+    refreshHud();
   }
 }
 function promptText() {
   if (!heroReady || sitting || actionLock) return '';
+  if (cart.riding) return 'F — Hop off the wind-cart';
+  if (dist2(hero.position.x, hero.position.z, cart.group.position.x, cart.group.position.z) < 4.2)
+    return 'F — Ride the wind-cart';
   var hx = hero.position.x, hz = hero.position.z;
   if (dist2(hx, hz, 0, -54) < 4.6) return state.gateOpen ? '' : 'E — Open the Summit Gate';
   for (var i = 0; i < 5; i++) {
@@ -1731,9 +1865,41 @@ function hurtHero(fromX, fromZ) {
 var clock = new THREE.Clock(), elapsed = 0, minimapTimer = 0;
 function updateHero(dt) {
   if (!heroReady) return;
+  var prevX = hero.position.x, prevZ = hero.position.z;
+  if (cart.riding && !SHOT && dt > 0) {
+    var gas = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+    var steer = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
+    cart.speed += gas * 13 * dt;
+    cart.speed -= cart.speed * (gas ? 0.35 : 1.15) * dt;
+    cart.speed = clamp(cart.speed, -5, 17);
+    if (Math.abs(cart.speed) > 0.4) cart.yaw += steer * dt * 1.35 * Math.sign(cart.speed);
+    cart.group.position.x += Math.sin(cart.yaw) * cart.speed * dt;
+    cart.group.position.z += Math.cos(cart.yaw) * cart.speed * dt;
+    cart.group.position.x = clamp(cart.group.position.x, -56, 56);
+    cart.group.position.z = clamp(cart.group.position.z, state.gateOpen ? -60 : -52.5, 56);
+    var cld = dist2(cart.group.position.x, cart.group.position.z, 16, -8);
+    var conBridge = cart.group.position.x > 4 && cart.group.position.x < 14.5 && Math.abs(cart.group.position.z + 8) < 1.8;
+    if (cld < 12.6 && cld > 3.8 && !conBridge) {
+      var clx = cart.group.position.x - 16, clz = cart.group.position.z + 8, cll = Math.sqrt(clx * clx + clz * clz) || 1;
+      var ctr = cld < 8 ? 3.8 : 12.6;
+      cart.group.position.x = 16 + clx / cll * ctr; cart.group.position.z = -8 + clz / cll * ctr;
+      cart.speed *= 0.55;
+    }
+    cart.group.rotation.y = cart.yaw;
+    cart.group.position.y = conBridge ? Math.sin(clamp((cart.group.position.x - 4.6) / 8.6, 0, 1) * Math.PI) * 1.05 + 0.42 : 0;
+    cart.wheels.forEach(function (w) { w.rotation.x += cart.speed * dt / 0.52; });
+    if (cart.sail) cart.sail.rotation.y = Math.sin(elapsed * 2.2) * 0.05 + steer * 0.08;
+    hero.position.set(cart.group.position.x + Math.sin(cart.yaw) * 0.55 + Math.cos(cart.yaw) * -0.5,
+      cart.group.position.y + 0.9, cart.group.position.z + Math.cos(cart.yaw) * 0.55 - Math.sin(cart.yaw) * -0.5);
+    heroYaw = cart.yaw; hero.rotation.y = cart.yaw;
+    if (!actionLock) startAction('idle', 0.2); // stands on the cart bed, feet planted, holding the mast
+    state.speedKmh = Math.abs(cart.speed) * 3.6;
+    state.dist += Math.abs(cart.speed) * dt;
+    if ((elapsed * 4 | 0) !== ((elapsed - dt) * 4 | 0)) refreshHud();
+  }
   var fwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
   var side = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
-  var moving = (fwd || side) && !sitting && !actionLock && !mapOpen && !SHOT;
+  var moving = (fwd || side) && !sitting && !actionLock && !mapOpen && !SHOT && !cart.riding;
   if (moving) {
     var run = keys['shift'];
     var speed = run ? 9.2 : 5.4;
@@ -1746,9 +1912,24 @@ function updateHero(dt) {
     hero.position.x += (wx / wl) * speed * dt;
     hero.position.z += (wz / wl) * speed * dt;
     startAction(run ? 'run' : 'walk', 0.18);
-  } else if (!actionLock && !sitting) {
+  } else if (!actionLock && !sitting && !cart.riding) {
     startAction('idle', 0.25);
   }
+  if (!cart.riding && dt > 0) {
+    var movedD = dist2(hero.position.x, hero.position.z, prevX, prevZ);
+    state.dist += movedD;
+    state.speedKmh = dt > 0 ? (movedD / dt) * 3.6 : 0;
+    if (movedD > 0 && (elapsed * 2 | 0) !== ((elapsed - dt) * 2 | 0)) refreshHud();
+    if (!moving) state.speedKmh = 0;
+  }
+  // landmark discovery
+  if (!SHOT) LANDMARKS.forEach(function (lm) {
+    if (!state.landmarks[lm[0]] && dist2(hero.position.x, hero.position.z, lm[1], lm[2]) < 6.5) {
+      state.landmarks[lm[0]] = true;
+      say('Landmark ' + landmarkCount() + ' / 12', lm[0] + ' discovered!');
+      refreshHud();
+    }
+  });
   // keep inside the valley and out of solid things; the lake is crossed by bridge/island
   hero.position.x = clamp(hero.position.x, -58, 58);
   hero.position.z = clamp(hero.position.z, state.gateOpen ? -62 : -54.2, 58);
@@ -1768,7 +1949,7 @@ function updateHero(dt) {
     hero.position.x = 16 + lx / ll * targetR;
     hero.position.z = -8 + lz / ll * targetR;
   }
-  hero.position.y = onBridge ? Math.sin(clamp((hero.position.x - 4.6) / 8.6, 0, 1) * Math.PI) * 1.05 + 0.42 : 0;
+  hero.position.y = cart.riding ? hero.position.y : (onBridge ? Math.sin(clamp((hero.position.x - 4.6) / 8.6, 0, 1) * Math.PI) * 1.05 + 0.42 : 0);
   // smooth facing
   var dy = heroYaw - hero.rotation.y;
   while (dy > Math.PI) dy -= Math.PI * 2;
@@ -1929,6 +2110,7 @@ function updateWorld(dt) {
     L.flame.rotation.y = elapsed * 1.6 + i;
     L.light.intensity = (lit ? 95 : (kindle ? 80 * L.kindle : 0)) * flicker;
     if (L.halo) L.halo.material.opacity = base * 0.85;
+    if (L.beam) L.beam.material.opacity = base * 0.16;
   });
   lampGlows.forEach(function (b, i) {
     var s = 1 + Math.sin(elapsed * 3.2 + i * 1.7) * 0.13;
@@ -2003,25 +2185,32 @@ function stageShot(n) {
   el('controls').style.display = 'none'; // controls box never appears in photos
   regionSigns.forEach(function (sp) { sp.visible = false; });
   if (n === '1') {
-    // Cover: Raka has just lit the Pinewood Lantern. Blooming west, frozen
-    // east and north, the lantern route winding on to the Summit Gate.
-    state.talked = true; state.jellies = 3; state.seeds = 4; state.hearts = 5;
+    // Cover: Raka rides the wind-cart toward camera down the lantern route,
+    // blooming south behind him, frozen lake/ruins/summit ahead in the vista,
+    // two lit lantern beams in the sky. Traversal + world rule in one picture.
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
+    state.jellies = 3; state.seeds = 4; state.hearts = 5;
     state.lanterns = [true, true, false, false, false];
+    state.rodeCart = true; state.speedKmh = 38; state.dist = 1240;
+    LANDMARKS.slice(0, 5).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
-    hero.position.set(-1.35, 0, 17.9);
-    // three-quarter front: face, outfit and sheathed sword readable, body
-    // turned back toward the lantern he has just lit
-    heroYaw = 0.62; hero.rotation.y = heroYaw;
-    setClipPose('idle', 0.3); // both feet planted beside the new flame
+    cart.riding = true; cart.yaw = 0.95; cart.speed = 10.6;
+    cart.group.position.set(-0.6, 0, 18.4); cart.group.rotation.y = cart.yaw;
+    if (cart.label) cart.label.visible = false;
+    hero.position.set(-0.6 + Math.sin(cart.yaw) * 0.55 + Math.cos(cart.yaw) * -0.5, 0.9, 18.4 + Math.cos(cart.yaw) * 0.55 - Math.sin(cart.yaw) * -0.5);
+    heroYaw = cart.yaw; hero.rotation.y = heroYaw;
+    setClipPose('idle', 0.3); // both feet planted on the cart bed
+    seeds.forEach(function (sd) { if (sd.z > 10) sd.group.visible = false; });
     damageNumber(-4, 6.6, 15, '✦', '#ffd76e');
     damageNumber(-5.2, 5.6, 15.8, '✦', '#ffe98a');
-    damageNumber(-2.9, 5.9, 14.2, '✦', '#ffd76e');
     drawBlend = 0; sitAmount = 0;
-    camera.position.set(2.9, 2.55, 23.1);
-    camera.lookAt(-3.4, 2.35, 11.5);
+    camera.position.set(3.6, 3.4, 27.8);
+    camera.lookAt(-3.0, 2.8, 4);
   } else if (n === '2') {
-    state.talked = true; state.jellies = 3; state.seeds = 7; state.hearts = 5;
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true };
+    state.jellies = 3; state.seeds = 7; state.hearts = 5; state.rodeCart = true; state.dist = 1610;
     state.lanterns = [true, true, false, false, false];
+    LANDMARKS.slice(0, 7).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
     hero.position.set(-4, 0, 18.5); heroYaw = Math.PI; hero.rotation.y = heroYaw;
     setClipPose('idle', 0.3);
@@ -2029,7 +2218,7 @@ function stageShot(n) {
     toggleMap(true);
   } else if (n === '3') {
     // Lake-shore combat: mid-slash, jellies in front, Warden and cave behind.
-    state.talked = true; state.jellies = 1; state.seeds = 5; state.hearts = 4;
+    state.talked = true; state.talkedTo = { Bimo: true }; state.jellies = 1; state.seeds = 5; state.hearts = 4; state.rodeCart = true; state.dist = 1980; LANDMARKS.slice(0, 8).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, false, false, false];
     hero.position.set(1.35, 0, -12.4);
     heroYaw = Math.atan2(-0.75, -1); hero.rotation.y = heroYaw;
@@ -2051,17 +2240,17 @@ function stageShot(n) {
     warden.arms[0].rotation.x = -2.2; warden.arms[1].rotation.x = -2.2; // about to slam
     damageNumber(-3.1, 4.35, -15.9, '-30', '#ffd76e'); // clear of HP bars and the Warden's face
     damageNumber(1.35, 5.0, -17.3, '-30', '#ffe98a');
-    camera.position.set(6.4, 4.3, -6.4);
-    camera.lookAt(-2.2, 2.3, -17.5);
+    camera.position.set(5.2, 3.4, -7.6);
+    camera.lookAt(-2.4, 2.6, -18.5);
   } else if (n === '4') {
     // Summit Gate open, whole valley blooming behind the celebrating friends.
-    state.talked = true; state.jellies = 3; state.seeds = 9; state.hearts = 5;
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 9; state.hearts = 5; state.rodeCart = true; state.dist = 3420; LANDMARKS.slice(0, 11).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, true, true, true];
     state.wardenDown = true; state.gateOpen = true;
     monsters.forEach(function (m) {
       if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; }
     });
-    warden.alive = false; warden.bar.visible = false;
+    warden.alive = false; warden.bar.visible = false; if (warden.label) warden.label.visible = false;
     warden.group.position.set(11.5, -0.4, -47);
     warden.group.rotation.set(0.16, -0.7, 0.1); // slumped, defeated
     gateDoors.forEach(function (d) { d.hinge.rotation.y = -d.side * 1.85; });
@@ -2071,14 +2260,16 @@ function stageShot(n) {
     hero.position.set(0.7, 0, -60.3); heroYaw = Math.PI; hero.rotation.y = Math.PI;
     setClipPose('idle', 0.3);
     drawBlend = 0;
-    var spots = [[nara, -0.95, -59.9], [bimo, 2.75, -60.1], [sari, 4.9, -60.9], [dito, 1.95, -59.1]];
+    npcs.forEach(function (n) { if (n.label) n.label.visible = false; });
+    lanterns.forEach(function (L) { /* labels stay: numbered route proof */ });
+    var spots = [[nara, -2.6, -58.6], [bimo, 3.4, -58.8], [sari, 5.6, -59.6], [dito, 2.1, -57.9]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
       s[0].group.rotation.y = Math.PI; // face the camera beyond the gate
       s[0].celebrate = true;
     });
-    camera.position.set(0.7, 3.9, -69.2);
-    camera.lookAt(0.2, 3.1, -54);
+    camera.position.set(0.7, 4.6, -71.5);
+    camera.lookAt(0.2, 3.0, -52);
     showReport();
   }
   refreshThaw(); refreshHud();
@@ -2114,6 +2305,6 @@ function animate() {
   if (firstFrame) { firstFrame = false; window.__ready = true; }
 }
 animate();
-window.__game = { hero: hero, npcs: npcs, state: state, action: function () { return currentName; },
+window.__game = { hero: hero, npcs: npcs, state: state, cart: cart, tasks: taskCount, landmarks: landmarkCount, action: function () { return currentName; },
   sitting: function () { return sitting; } };
 })();

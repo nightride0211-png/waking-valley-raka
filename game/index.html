@@ -9,13 +9,13 @@
   #c{position:fixed;inset:0;display:block}
   .hud{position:fixed;z-index:5;color:#fff8e7;text-shadow:0 2px 6px rgba(10,10,30,.85);pointer-events:none}
   #title{top:14px;left:18px}
-  #title h1{margin:0;font-size:23px;letter-spacing:2px;font-weight:800}
+  #title h1{margin:0;font-size:20px;letter-spacing:2px;font-weight:800}
   #title .sub{font-size:14px;opacity:.92;font-style:italic}
   #hearts{font-size:24px;color:#ff7d8a;letter-spacing:3px;margin-top:2px}
   #seeds{font-size:17px;color:#ffe9a3;font-weight:700}
   #counts{top:12px;right:20px;text-align:right}
-  #counts .big{font-size:42px;font-weight:900;line-height:1.05;color:#ffd76e}
-  #counts .big2{font-size:30px;font-weight:900;line-height:1.1;color:#b8ffb0}
+  #counts .big{font-size:58px;font-weight:900;line-height:1.05;color:#ffd76e}
+  #counts .big2{font-size:38px;font-weight:900;line-height:1.1;color:#b8ffb0}
   #counts .lab{font-size:14px;letter-spacing:2px;text-transform:uppercase;opacity:.95}
   #quest{top:112px;left:16px;background:rgba(24,20,44,.55);border:2px solid rgba(255,215,110,.7);
     border-radius:11px;padding:6px 10px;max-width:205px}
@@ -25,8 +25,8 @@
   #quest .done{color:#b8ffb0}
   #controls{left:16px;bottom:10px;font-size:12px;background:rgba(24,20,44,.5);
     border-radius:9px;padding:6px 10px;line-height:1.5}
-  #minimap{right:14px;bottom:12px;width:138px;height:138px;border:2px solid rgba(255,215,110,.8);
-    border-radius:12px;background:rgba(20,26,48,.72)}
+  #minimap{right:14px;bottom:12px;width:168px;height:168px;border:3px solid rgba(255,215,110,.9);
+    border-radius:50%;background:rgba(20,26,48,.72)}
   #prompt{left:50%;bottom:96px;transform:translateX(-50%);font-size:21px;font-weight:800;
     background:rgba(24,20,44,.72);border:2px solid #ffd76e;border-radius:999px;padding:7px 20px;display:none}
   #bubble{left:50%;bottom:150px;transform:translateX(-50%);max-width:560px;text-align:center;
@@ -48,6 +48,14 @@
     border-bottom:1px solid rgba(255,215,110,.35)}
   #report .row b{color:#ffd76e;font-size:24px}
   #report .foot{margin-top:12px;font-size:14px;opacity:.9}
+  #banner{top:10px;left:50%;transform:translateX(-50%);background:rgba(24,20,44,.62);
+    border:2px solid rgba(255,215,110,.85);border-radius:999px;padding:6px 16px;
+    font-size:15px;font-weight:900;letter-spacing:1px;color:#ffe9a3;white-space:nowrap}
+  #speed{left:16px;bottom:12px;background:rgba(24,20,44,.62);border:2px solid rgba(255,215,110,.8);
+    border-radius:14px;padding:6px 16px;text-align:left}
+  #speed .num{font-size:46px;font-weight:900;line-height:1;color:#fff8e7}
+  #speed .unit{font-size:15px;font-weight:800;color:#ffd76e;letter-spacing:1px}
+  #speed .mode{font-size:13px;font-weight:800;letter-spacing:2px;color:#b8ffb0;text-transform:uppercase}
   #vignette{inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(10,10,34,.42) 100%);z-index:4}
 </style>
 </head>
@@ -56,10 +64,12 @@
 <div class="hud" id="vignette"></div>
 <div class="hud" id="title">
   <h1>RAKA AND THE WAKING VALLEY</h1>
-  <div class="sub">Light the 5 shrine lanterns. Wake the frozen valley.</div>
+  <div class="sub">5 districts · 12 landmarks · 18 tasks · wind-cart</div>
   <div id="hearts">♥♥♥♥♥</div>
   <div id="seeds">Glowing seeds: 0 / 12</div>
 </div>
+<div class="hud" id="banner">EACH LANTERN THAWS A DISTRICT</div>
+<div class="hud" id="speed"><div class="mode" id="speedMode">On foot</div><span class="num" id="speedNum">0</span> <span class="unit">km/h</span><div class="unit" id="distNum">0 m travelled</div></div>
 <div class="hud" id="counts">
   <div class="lab">Shrine lanterns</div><div class="big" id="lanternCount">0 / 5</div>
   <div class="lab">Jelly monsters</div><div class="big2" id="jellyCount">0 / 3</div>
@@ -70,7 +80,7 @@
   <div class="qs" id="questSteps"></div>
 </div>
 <div class="hud" id="controls">WASD walk · Shift run · Space attack · E talk / light / pick up<br>
-  C sit · M map · drag mouse to look · wheel zoom</div>
+  C sit · M map · F ride wind-cart · drag mouse to look · wheel zoom</div>
 <canvas class="hud" id="minimap" width="336" height="336"></canvas>
 <div class="hud" id="prompt"></div>
 <div class="hud" id="bubble"><div class="bn" id="bubbleName"></div><div class="bt" id="bubbleText"></div></div>
@@ -81,6 +91,8 @@
   <div class="row"><span>Shrine lanterns</span><b id="rLanterns">5 / 5</b></div>
   <div class="row"><span>Monsters defeated</span><b id="rMonsters">4</b></div>
   <div class="row"><span>Glowing seeds</span><b id="rSeeds">0 / 12</b></div>
+  <div class="row"><span>Landmarks</span><b id="rLandmarks">0 / 12</b></div>
+  <div class="row"><span>Tasks</span><b id="rTasks">0 / 18</b></div>
   <div class="row"><span>Time</span><b id="rTime">0:00</b></div>
   <div class="foot">Hero character model made with Meshy.ai</div>
 </div>
