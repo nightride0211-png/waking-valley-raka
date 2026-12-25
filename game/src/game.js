@@ -1140,7 +1140,9 @@ var swordGroup = null, scabbardGroup = null, swordBones = {}, swordRest = {};
 // into the fist, plus the blade's rotation relative to the hand bone axes.
 var GRIP_EULER = [Math.PI, 0, 0], GRIP_OFFSET = [0, 0.08, 0];
 var SHEATH_POS = new THREE.Vector3(0.185, 1.005, 0.03); // model units, body height 1.9
-var SHEATH_DIR = new THREE.Vector3(0.34, -1, -0.17).normalize();
+// Tilted well back from vertical: a near-vertical scabbard read as a long
+// brown rod hanging to the boot in follow-through frames and hid the grip.
+var SHEATH_DIR = new THREE.Vector3(0.85, -1, -0.2).normalize();
 function buildSword() {
   var steel = new THREE.MeshStandardMaterial({ color: 0xdfe8f2, metalness: 0.65, roughness: 0.28 });
   var gold = new THREE.MeshStandardMaterial({ color: 0xe8c97a, metalness: 0.55, roughness: 0.35 });
