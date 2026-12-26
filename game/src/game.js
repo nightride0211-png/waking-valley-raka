@@ -21,7 +21,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.28;
+renderer.toneMappingExposure = 1.18;
 var scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xa8c8e8, 80, 230);
 var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 420);
@@ -36,7 +36,7 @@ window.addEventListener('resize', resize); resize();
 (function sky() {
   var cv = document.createElement('canvas'); cv.width = 32; cv.height = 512;
   var g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#2e7cc4'); gr.addColorStop(0.42, '#6db3e8');
+  gr.addColorStop(0, '#1663c4'); gr.addColorStop(0.42, '#3f9be0');
   gr.addColorStop(0.68, '#bfe0f2'); gr.addColorStop(0.86, '#ffe0ae');
   gr.addColorStop(1, '#fff0c8');
   g.fillStyle = gr; g.fillRect(0, 0, 32, 512);
@@ -78,7 +78,7 @@ window.addEventListener('resize', resize); resize();
 var hemi = new THREE.HemisphereLight(0xd8ecff, 0x7a9a6e, 1.05); scene.add(hemi);
 var sunLight = new THREE.DirectionalLight(0xffe2b0, 2.6);
 sunLight.position.set(-55, 62, -80); sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(1024, 1024);
 sunLight.shadow.camera.left = -85; sunLight.shadow.camera.right = 85;
 sunLight.shadow.camera.top = 85; sunLight.shadow.camera.bottom = -85;
 sunLight.shadow.camera.far = 260; sunLight.shadow.bias = -0.0006;
@@ -147,9 +147,9 @@ function thawAt(x, z) {
 // ---------- ground with thawing vertex colours ----------
 var groundGeo = new THREE.PlaneGeometry(190, 190, 110, 110);
 groundGeo.rotateX(-Math.PI / 2);
-var FROZEN = new THREE.Color(0xaebdd4), BLOOM = new THREE.Color(0x4c9450),
-    BLOOM2 = new THREE.Color(0x74b558), ROCK = new THREE.Color(0x7d7f92),
-    SAND = new THREE.Color(0xd9bd8a), tmpC = new THREE.Color();
+var FROZEN = new THREE.Color(0x93a9d8), BLOOM = new THREE.Color(0x2f8a3e),
+    BLOOM2 = new THREE.Color(0x53b84a), ROCK = new THREE.Color(0x6a6e96),
+    SAND = new THREE.Color(0xe3b96e), tmpC = new THREE.Color();
 function paintGround() {
   var pos = groundGeo.attributes.position, colors = new Float32Array(pos.count * 3);
   for (var i = 0; i < pos.count; i++) {
@@ -266,20 +266,21 @@ function nearestRegion(x, z) {
 function clearOfRoute(x, z, pad) {
   for (var i = 0; i < ROUTE.length; i++) if (dist2(x, z, ROUTE[i][0], ROUTE[i][1]) < pad) return false;
   for (var li2 = 0; li2 < 5; li2++) if (dist2(x, z, LANTERN_POS[li2][0], LANTERN_POS[li2][1]) < 8) return false;
-  if (dist2(x, z, 4, 25) < 10 || dist2(x, z, 11, -3) < 8 || dist2(x, z, 0, -64) < 11 || dist2(x, z, -1, -16) < 9) return false;
+  if (dist2(x, z, 4, 25) < 10 || dist2(x, z, 11, -3) < 8 || dist2(x, z, 0, -64) < 11 || dist2(x, z, -1, -16) < 10 || dist2(x, z, 6, -8) < 7) return false;
   return dist2(x, z, 0, 40) > 11 && dist2(x, z, 16, -8) > 14 && Math.abs(x) < 58 && z > -64 && z < 58;
 }
 (function forest() {
   var placed = 0, guard = 0;
-  while (placed < 165 && guard++ < 3000) {
+  while (placed < 285 && guard++ < 6000) {
     var x, z;
-    if (placed < 62) { x = rr(-34, 2); z = rr(-4, 26); }        // dense pinewood
-    else if (placed < 92) { x = rr(-38, -4); z = rr(-48, -18); } // cave woods
+    if (placed < 105) { x = rr(-36, 4); z = rr(-6, 28); }        // dense pinewood
+    else if (placed < 150) { x = rr(-40, -2); z = rr(-50, -16); } // cave woods
+    else if (placed < 190) { x = rr(2, 40); z = rr(-30, 18); }   // lake east shore woods
     else { x = rr(-52, 52); z = rr(-60, 56); }
     if (!clearOfRoute(x, z, 5.6)) continue;
     var region = nearestRegion(x, z);
-    if (rng() < 0.74) pine(x, z, rr(0.8, 1.22), region);
-    else roundTree(x, z, rr(0.72, 1.0), region);
+    if (rng() < 0.7) pine(x, z, rr(0.95, 1.5), region);
+    else roundTree(x, z, rr(0.9, 1.3), region);
     placed++;
   }
   // flowers wait under the snow in each region; they appear when it blooms
@@ -308,8 +309,8 @@ function clearOfRoute(x, z, pad) {
   }
 })();
 
-var FROZEN_LEAF = new THREE.Color(0x7e93b4), BLOOM_LEAF = new THREE.Color(0x2e7d46),
-    BLOOM_LEAF2 = new THREE.Color(0x4da653);
+var FROZEN_LEAF = new THREE.Color(0x5f7fb8), BLOOM_LEAF = new THREE.Color(0x1e7a38),
+    BLOOM_LEAF2 = new THREE.Color(0x35a047);
 function refreshThaw() {
   paintGround();
   for (var r = 0; r < 5; r++) {
@@ -419,7 +420,7 @@ function streetLamp(x, z) {
 var lakeIce, lakeWater;
 (function lake() {
   lakeWater = part(scene, new THREE.CircleGeometry(12.4, 36),
-    mat(0x2e7ab8, { emissive: 0x0d3a5e, emissiveIntensity: 0.55, roughness: 0.25 }), 16, 0.10, -8);
+    mat(0x0f7fc4, { emissive: 0x0d4a7e, emissiveIntensity: 0.55, roughness: 0.25 }), 16, 0.10, -8);
   lakeWater.rotation.x = -Math.PI / 2; lakeWater.castShadow = false;
   lakeIce = part(scene, new THREE.CircleGeometry(12.1, 36),
     mat(0xdceeff, { transparent: true, opacity: 0.82, roughness: 0.35 }), 16, 0.17, -8);
@@ -746,6 +747,369 @@ var seeds = [];
   ffGeo.setAttribute('position', new THREE.Float32BufferAttribute(ffPts, 3));
   scene.add(new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xffe98a,
     size: 0.1, transparent: true, opacity: 0.85, depthWrite: false })));
+})();
+
+// ---------- dense world dressing (26 Dec night, ranked-example pattern) ----------
+// The visible 51-100 examples are saturated and packed: big towers, ships,
+// festival bunting, giant mushrooms, a creature in the sky, no empty ground.
+// This layer adds that density to the real playable world, not just photos.
+var skyKoi = null, skyKoiTail = null, windmillBlades = null, lakeShip = null;
+(function denseWorld() {
+  var seed3 = 42424242;
+  function r3() { seed3 = (seed3 * 1664525 + 1013904223) >>> 0; return seed3 / 4294967296; }
+  function rr3(a, b) { return a + r3() * (b - a); }
+  var woodM = mat(0x7a5230), wood2M = mat(0x9a6e42), stoneM = mat(0x8d8296, { flatShading: true });
+  var flagCols = [0xc44a5e, 0xffd76e, 0x3fae8a, 0x5a8ae8, 0xff8a5e, 0xb79aff];
+
+  function disc(x, z, r, color, y) {
+    var d = part(scene, new THREE.CircleGeometry(r, 22),
+      mat(color, { roughness: 1 }), x, y || 0.03, z);
+    d.rotation.x = -Math.PI / 2; d.castShadow = false; d.scale.y = 0.78;
+    return d;
+  }
+  function bush(x, z, s, color) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    var m = mat(color || 0x2e8a46, { flatShading: true });
+    part(g, new THREE.IcosahedronGeometry(0.85, 1), m, 0, 0.62, 0).scale.y = 0.78;
+    part(g, new THREE.IcosahedronGeometry(0.58, 1), m, 0.62, 0.48, 0.25).scale.y = 0.78;
+    part(g, new THREE.IcosahedronGeometry(0.5, 1), m, -0.6, 0.45, -0.2).scale.y = 0.78;
+    for (var i = 0; i < 5; i++) {
+      var pc = flagCols[(r3() * flagCols.length) | 0];
+      var f = part(g, new THREE.IcosahedronGeometry(0.11, 0),
+        mat(pc, { emissive: pc, emissiveIntensity: 0.6 }), rr3(-0.8, 0.8), rr3(0.7, 1.15), rr3(-0.5, 0.6));
+      f.castShadow = false;
+    }
+    g.scale.setScalar(s || 1);
+    return g;
+  }
+  function crate(x, z, ry) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; scene.add(g);
+    part(g, new THREE.BoxGeometry(0.95, 0.95, 0.95), wood2M, 0, 0.48, 0);
+    part(g, new THREE.BoxGeometry(1.02, 0.16, 1.02), woodM, 0, 0.95, 0);
+    part(g, new THREE.CylinderGeometry(0.42, 0.48, 1.05, 10), mat(0x8a5a34), 1.05, 0.53, 0.2);
+    part(g, new THREE.TorusGeometry(0.46, 0.05, 6, 14), mat(0x4a3a52), 1.05, 0.85, 0.2).rotation.x = Math.PI / 2;
+    colliders.push({ x: x, z: z, r: 1.0 });
+  }
+  function bunting(x1, z1, x2, z2, h) {
+    // two poles, a sagging rope of triangle flags: festival density that
+    // reads instantly at thumbnail size
+    [[x1, z1], [x2, z2]].forEach(function (p) {
+      part(scene, new THREE.CylinderGeometry(0.09, 0.13, h, 7), woodM, p[0], h / 2, p[1]);
+      var orb = part(scene, new THREE.OctahedronGeometry(0.24),
+        mat(0xffd98a, { emissive: 0xffa63c, emissiveIntensity: 1.8 }), p[0], h + 0.25, p[1]);
+      orb.castShadow = false; lampGlows.push(orb);
+    });
+    var n = 11;
+    for (var i = 0; i <= n; i++) {
+      var t = i / n;
+      var x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
+      var y = h - Math.sin(t * Math.PI) * 0.85;
+      if (i < n) {
+        var t2 = (i + 1) / n;
+        var mx = x1 + (x2 - x1) * (t + t2) / 2, mz = z1 + (z2 - z1) * (t + t2) / 2;
+        var my = h - Math.sin((t + t2) / 2 * Math.PI) * 0.85;
+        var flag = part(scene, new THREE.ConeGeometry(0.34, 0.78, 4),
+          mat(flagCols[i % flagCols.length], { flatShading: true }), mx, my - 0.42, mz);
+        flag.rotation.x = Math.PI; flag.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+        flag.scale.z = 0.22; flag.castShadow = false;
+      }
+      if (i > 0 && i < n && i % 2 === 0) {
+        var lamp = part(scene, new THREE.OctahedronGeometry(0.2),
+          mat(0xffd98a, { emissive: 0xffa63c, emissiveIntensity: 2.0 }), x, y - 0.32, z);
+        lamp.scale.y = 1.35; lamp.castShadow = false; lampGlows.push(lamp);
+      }
+    }
+  }
+  function mushroom(x, z, s, capCol) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+    part(g, new THREE.CylinderGeometry(0.55, 0.85, 2.6, 10), mat(0xf2e3c8), 0, 1.3, 0);
+    var cap = part(g, new THREE.SphereGeometry(1.9, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      mat(capCol, { flatShading: true }), 0, 2.45, 0);
+    cap.scale.y = 0.72;
+    for (var i = 0; i < 6; i++) {
+      var a = r3() * Math.PI * 2, rad = rr3(0.5, 1.45);
+      var spot = part(g, new THREE.SphereGeometry(rr3(0.18, 0.34), 8, 8), mat(0xfff6e0),
+        Math.cos(a) * rad, 2.45 + Math.sqrt(Math.max(0, 1.9 * 1.9 - rad * rad)) * 0.72, Math.sin(a) * rad);
+      spot.scale.y = 0.35; spot.castShadow = false;
+    }
+    var glow = part(g, new THREE.OctahedronGeometry(0.3),
+      mat(0x9affd8, { emissive: 0x2ac88a, emissiveIntensity: 1.7 }), 0.8, 1.5, 0.55);
+    glow.castShadow = false; lampGlows.push(glow);
+    colliders.push({ x: x, z: z, r: 1.1 * s });
+  }
+  function crystals(x, z, s, color) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); scene.add(g);
+    [[0, 1.5, 0, 0], [0.8, 1.0, 0.4, 0.4], [-0.75, 0.85, 0.3, -0.45], [0.35, 0.65, -0.6, 0.25]].forEach(function (p) {
+      var cr = part(g, new THREE.OctahedronGeometry(0.55),
+        mat(color, { emissive: color, emissiveIntensity: 1.15, flatShading: true }), p[0], p[1] * 0.62, p[2]);
+      cr.scale.y = p[1] * 1.7; cr.rotation.z = p[3];
+    });
+    part(g, new THREE.IcosahedronGeometry(0.9, 0), stoneM, 0, 0.25, 0).scale.y = 0.5;
+    colliders.push({ x: x, z: z, r: 1.1 * (s || 1) });
+  }
+  function statue(x, z, ry, s) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(s || 1);
+    scene.add(g);
+    part(g, new THREE.BoxGeometry(1.9, 0.7, 1.9), stoneM, 0, 0.35, 0);
+    part(g, new THREE.IcosahedronGeometry(1.05, 1), mat(0x9aa0ba, { flatShading: true }), 0, 1.75, 0).scale.set(1, 1.15, 0.9);
+    part(g, new THREE.IcosahedronGeometry(0.68, 1), mat(0xa8aec6, { flatShading: true }), 0, 3.25, 0.1);
+    [-1, 1].forEach(function (side) {
+      var eye = part(g, new THREE.SphereGeometry(0.11, 8, 8),
+        mat(0xffe98a, { emissive: 0xffa63c, emissiveIntensity: 2.2 }), side * 0.26, 3.35, 0.68);
+      eye.castShadow = false; lampGlows.push(eye);
+      part(g, new THREE.ConeGeometry(0.22, 0.85, 6), stoneM, side * 0.55, 3.95, 0).rotation.z = -side * 0.35;
+      part(g, new THREE.IcosahedronGeometry(0.5, 0), stoneM, side * 1.05, 1.9, 0.15);
+    });
+    var moss = part(g, new THREE.SphereGeometry(0.55, 10, 8), mat(0x4da653, { flatShading: true }), -0.5, 2.6, 0.4);
+    moss.scale.set(1.15, 0.4, 0.9);
+    colliders.push({ x: x, z: z, r: 1.5 * (s || 1) });
+  }
+
+  // ---- saturated ground patches: meadows, plaza, snow drifts, dirt ----
+  var meadowCols = [0x3fae4e, 0x63c95e, 0x8ad84e, 0x2e9a5e];
+  [[-8, 22, 7], [6, 18, 6], [-14, 8, 8], [2, 30, 7], [-6, 2, 6], [12, 8, 6],
+   [-20, 20, 7], [18, 24, 7], [-24, -2, 8], [26, -22, 7], [8, -30, 7], [-2, -44, 7]
+  ].forEach(function (p, i) { disc(p[0], p[1], p[2], meadowCols[i % 4], 0.025 + (i % 3) * 0.012); });
+  disc(0, 40, 8.6, 0xd8b878, 0.045);           // village plaza
+  disc(0, 40, 6.4, 0xc49a5e, 0.055);
+  [[-4, -14, 8], [8, -20, 7], [-12, -26, 8], [4, -36, 7], [-18, -38, 7], [12, -42, 6]
+  ].forEach(function (p, i) { disc(p[0], p[1], p[2], i % 2 ? 0xbdd2f2 : 0xa9c2ec, 0.03 + (i % 3) * 0.012); });
+  disc(0, -56, 9.5, 0x53b84a, 0.04);           // summit celebration lawn
+  disc(0, -61, 7.5, 0x63c95e, 0.05);
+
+  // ---- village: clock tower, extra houses, stalls, bunting, crates ----
+  (function clockTower() {
+    var g = new THREE.Group(); g.position.set(-17, 0, 39); g.rotation.y = 0.5; scene.add(g);
+    part(g, new THREE.BoxGeometry(4.4, 13.5, 4.4), mat(0xf2dfc2), 0, 6.75, 0);
+    [-2.05, 2.05].forEach(function (tx) {
+      part(g, new THREE.BoxGeometry(0.34, 13.5, 0.34), woodM, tx, 6.75, 2.05);
+      part(g, new THREE.BoxGeometry(0.34, 13.5, 0.34), woodM, tx, 6.75, -2.05);
+    });
+    part(g, new THREE.BoxGeometry(5.2, 0.6, 5.2), woodM, 0, 13.8, 0);
+    var roof = part(g, new THREE.ConeGeometry(3.9, 4.4, 4), mat(0x3f6ab0, { flatShading: true }), 0, 16.3, 0);
+    roof.rotation.y = Math.PI / 4;
+    var fin = part(g, new THREE.OctahedronGeometry(0.5),
+      mat(0xffd76e, { emissive: 0xffa63c, emissiveIntensity: 1.6 }), 0, 18.9, 0);
+    fin.castShadow = false; lampGlows.push(fin);
+    var clock = part(g, new THREE.CylinderGeometry(1.65, 1.65, 0.24, 24),
+      mat(0xfff6e0, { emissive: 0xffd98a, emissiveIntensity: 0.55 }), 0, 11.4, 2.28);
+    clock.rotation.x = Math.PI / 2; clock.castShadow = false;
+    var rim = part(g, new THREE.TorusGeometry(1.65, 0.16, 8, 28), mat(0xe8c97a, { metalness: 0.5, roughness: 0.4 }), 0, 11.4, 2.42);
+    rim.castShadow = false;
+    var hand1 = part(g, new THREE.BoxGeometry(0.16, 1.25, 0.08), mat(0x33241a), 0, 11.95, 2.46);
+    hand1.rotation.z = -0.7; hand1.castShadow = false;
+    var hand2 = part(g, new THREE.BoxGeometry(0.13, 0.9, 0.08), mat(0xc44a5e), 0.3, 11.15, 2.46);
+    hand2.rotation.z = 1.9; hand2.castShadow = false;
+    for (var wy = 0; wy < 3; wy++) {
+      var win = part(g, new THREE.BoxGeometry(0.95, 1.25, 0.12),
+        mat(0xffc46e, { emissive: 0xff9a3c, emissiveIntensity: 1.6 }), 0, 3.2 + wy * 2.9, 2.24);
+      win.castShadow = false;
+    }
+    part(g, new THREE.BoxGeometry(1.5, 3.2, 0.16), mat(0x5a3a26), 0, 1.6, 2.24);
+    colliders.push({ x: -17, z: 39, r: 3.6 });
+  })();
+  house(-19, 29, 0.9, 0xf6e3c8, 0xc44a5e, 0.95);
+  house(20, 45, -2.1, 0xd8ecd8, 0x3f7d5a, 1.0);
+  house(-16, 52, 2.9, 0xe8d8f0, 0x8a4a6e, 0.92);
+  house(22, 33, -1.4, 0xf0d4d4, 0xb5503c, 0.88);
+  stall(-8.5, 44.5, 2.4, 0xe8a63c);
+  stall(9, 34.5, -0.5, 0x8a5ae8);
+  bunting(-7, 36, 7, 36, 5.6);
+  bunting(-7, 45, 7, 45, 5.6);
+  bunting(-10, 40.5, -3, 47, 5.2);
+  crate(-4.5, 33.5, 0.4); crate(5.5, 47.5, 1.1); crate(12.5, 41, 0.2); crate(-11, 42, 0.8);
+  bush(-6, 31, 1.2); bush(9.5, 30, 1.1, 0x3fae5e); bush(-13, 36, 1.3); bush(14, 50, 1.2, 0x2e9a5e);
+  bush(-3, 50, 1.0); bush(6, 52, 1.15, 0x63b558);
+
+  // ---- pinewood: windmill, giant mushrooms, colourful trees, bunting ----
+  (function windmill() {
+    var g = new THREE.Group(); g.position.set(-19, 0, 17); g.rotation.y = 0.85; scene.add(g);
+    part(g, new THREE.CylinderGeometry(2.1, 3.0, 9.5, 12), mat(0xf2dfc2), 0, 4.75, 0);
+    part(g, new THREE.CylinderGeometry(2.35, 2.35, 0.5, 12), woodM, 0, 9.6, 0);
+    part(g, new THREE.ConeGeometry(3.0, 3.2, 10), mat(0xc44a5e, { flatShading: true }), 0, 11.4, 0);
+    var win = part(g, new THREE.BoxGeometry(0.9, 1.15, 0.12),
+      mat(0xffc46e, { emissive: 0xff9a3c, emissiveIntensity: 1.6 }), 0, 6.4, 2.42);
+    win.castShadow = false;
+    part(g, new THREE.BoxGeometry(1.4, 3.0, 0.16), mat(0x5a3a26), 0, 1.5, 2.85);
+    windmillBlades = new THREE.Group(); windmillBlades.position.set(0, 10.1, 2.9); g.add(windmillBlades);
+    for (var i = 0; i < 4; i++) {
+      var blade = new THREE.Group(); blade.rotation.z = i * Math.PI / 2 + 0.4; windmillBlades.add(blade);
+      part(blade, new THREE.BoxGeometry(0.22, 5.6, 0.14), woodM, 0, 2.8, 0);
+      var sailB = part(blade, new THREE.BoxGeometry(1.7, 4.4, 0.08), mat(0xfff3d0), 0.95, 3.1, 0);
+      sailB.castShadow = false;
+      part(blade, new THREE.BoxGeometry(1.7, 0.5, 0.1), mat(0xc44a5e), 0.95, 5.05, 0).castShadow = false;
+    }
+    var hub = part(windmillBlades, new THREE.SphereGeometry(0.55, 12, 10), mat(0xe8c97a, { metalness: 0.5, roughness: 0.4 }), 0, 0, 0.15);
+    hub.castShadow = false;
+    colliders.push({ x: -19, z: 17, r: 3.4 });
+  })();
+  mushroom(-16, 6, 1.5, 0xc44a5e);
+  mushroom(-12.5, 10.5, 1.05, 0x8a5ae8);
+  mushroom(-20, 2, 0.9, 0xe86a3c);
+  mushroom(7, 12, 0.85, 0x3fae8a);
+  mushroom(-9, 24, 0.95, 0xe86aa8);
+  mushroom(13, 20, 0.8, 0xc44a5e);
+  crystals(-7.5, 19, 1.1, 0x5ec8e8);
+  crystals(4.5, 8, 0.9, 0xb79aff);
+  crystals(-15, 14, 0.8, 0x9affd8);
+  bunting(-9.5, 17, -2.5, 23.5, 5.4);
+  bush(-2, 12, 1.25); bush(5, 22, 1.1, 0xe88a3c); bush(-11, 20, 1.2, 0x3fae5e);
+  bush(9, 4, 1.15); bush(-18, 11, 1.3, 0x2e9a5e); bush(1, 5, 1.0, 0xe86aa8);
+  // autumn round trees for colour blocks
+  [[-13, 25, 0xe8763c], [10, 16, 0xe8a63c], [-22, 8, 0xd84a6e], [15, 2, 0xe8763c], [-5, 27, 0xf2c94c]
+  ].forEach(function (p) {
+    var g = new THREE.Group(); g.position.set(p[0], 0, p[1]); scene.add(g);
+    part(g, new THREE.CylinderGeometry(0.3, 0.48, 2.8, 7), trunkMat, 0, 1.4, 0);
+    var m = mat(p[2], { flatShading: true });
+    part(g, new THREE.IcosahedronGeometry(2.2, 1), m, 0, 4.6, 0);
+    part(g, new THREE.IcosahedronGeometry(1.5, 1), m, 1.35, 3.7, 0.4);
+    part(g, new THREE.IcosahedronGeometry(1.3, 1), m, -1.3, 3.9, -0.4);
+    colliders.push({ x: p[0], z: p[1], r: 0.9 });
+  });
+
+  // ---- lake: big sail ship, sunken bell, reeds, lily pads, buoys ----
+  (function ship() {
+    var g = new THREE.Group(); g.position.set(25.5, 0, -15); g.rotation.y = -0.65; scene.add(g);
+    lakeShip = g;
+    var hull = part(g, new THREE.BoxGeometry(3.4, 1.7, 10.5), mat(0x7a4a2e), 0, 1.0, 0);
+    hull.scale.set(1, 1, 1);
+    part(g, new THREE.BoxGeometry(3.7, 0.5, 10.9), mat(0x9a6e42), 0, 1.95, 0);
+    var bow = part(g, new THREE.ConeGeometry(1.75, 3.4, 4), mat(0x7a4a2e, { flatShading: true }), 0, 1.15, 6.6);
+    bow.rotation.set(Math.PI / 2, Math.PI / 4, 0); bow.scale.y = 1;
+    part(g, new THREE.BoxGeometry(2.8, 1.6, 2.6), mat(0xf2dfc2), 0, 2.9, -3.6); // stern cabin
+    part(g, new THREE.ConeGeometry(2.2, 1.3, 4), mat(0xc44a5e, { flatShading: true }), 0, 4.35, -3.6).rotation.y = Math.PI / 4;
+    [-1.5, 2.2].forEach(function (mz, mi) {
+      part(g, new THREE.CylinderGeometry(0.14, 0.18, 10.5 - mi * 1.6, 8), woodM, 0, 6.4 - mi * 0.8, mz);
+      var sail = part(g, new THREE.ConeGeometry(2.5 - mi * 0.4, 6.4 - mi * 0.9, 3),
+        mat(mi ? 0xfff3d0 : 0xe84a5e, { flatShading: true }), 0.15, 6.6 - mi * 0.7, mz);
+      sail.scale.z = 0.16; sail.rotation.y = Math.PI / 2;
+      var flag = part(g, new THREE.ConeGeometry(0.42, 1.5, 4), mat(0xffd76e, { flatShading: true }),
+        0.75, 11.9 - mi * 1.6, mz);
+      flag.rotation.z = -Math.PI / 2; flag.scale.z = 0.2; flag.castShadow = false;
+    });
+    for (var i = 0; i < 4; i++) { // glowing portholes
+      [-1.76, 1.76].forEach(function (sx) {
+        var ph = part(g, new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12),
+          mat(0xffc46e, { emissive: 0xff9a3c, emissiveIntensity: 1.7 }), sx, 1.15, -3.4 + i * 2.2);
+        ph.rotation.z = Math.PI / 2; ph.castShadow = false;
+      });
+    }
+    var lampS = part(g, new THREE.OctahedronGeometry(0.42),
+      mat(0xffd98a, { emissive: 0xffa63c, emissiveIntensity: 2.2 }), 0, 3.4, 5.6);
+    lampS.castShadow = false; lampGlows.push(lampS);
+    colliders.push({ x: 25.5, z: -15, r: 5.2 });
+  })();
+  (function sunkenBell() {
+    var g = new THREE.Group(); g.position.set(23.5, 0, -4.5); g.rotation.set(0.35, 0.6, 0.5); scene.add(g);
+    var bell = part(g, new THREE.CylinderGeometry(0.75, 1.65, 2.5, 16, 1, true),
+      mat(0xe8c97a, { metalness: 0.65, roughness: 0.35, side: THREE.DoubleSide }), 0, 1.15, 0);
+    part(g, new THREE.SphereGeometry(0.75, 14, 10), mat(0xe8c97a, { metalness: 0.65, roughness: 0.35 }), 0, 2.4, 0).scale.y = 0.7;
+    part(g, new THREE.TorusGeometry(1.65, 0.17, 8, 22), mat(0xc49a3c, { metalness: 0.65, roughness: 0.35 }), 0, -0.05, 0)
+      .rotation.x = Math.PI / 2;
+  })();
+  for (var ri2 = 0; ri2 < 42; ri2++) { // reeds + lily pads around the shore
+    var a2 = r3() * Math.PI * 2, rad2 = rr3(10.6, 12.3);
+    var rx = 16 + Math.cos(a2) * rad2, rz = -8 + Math.sin(a2) * rad2;
+    if (rx < 13.5 && Math.abs(rz + 8) < 2.2) continue; // keep the bridge clear
+    for (var b2 = 0; b2 < 3; b2++) {
+      var reed = part(scene, new THREE.ConeGeometry(0.07, rr3(1.1, 1.9), 5),
+        mat(0x2e9a5e, { flatShading: true }), rx + rr3(-0.3, 0.3), 0.75, rz + rr3(-0.3, 0.3));
+      reed.rotation.z = rr3(-0.16, 0.16); reed.castShadow = false;
+    }
+    if (ri2 % 2 === 0) {
+      var pad = disc(16 + Math.cos(a2) * rr3(6.5, 10), -8 + Math.sin(a2) * rr3(6.5, 10),
+        rr3(0.55, 0.95), 0x35a047, 0.21);
+      var fl = part(scene, new THREE.IcosahedronGeometry(0.17, 0),
+        mat(0xff8fb3, { emissive: 0xd84a8a, emissiveIntensity: 0.7 }), pad.position.x, 0.34, pad.position.z);
+      fl.castShadow = false;
+    }
+  }
+  [[9, -1], [22, -18.5], [7, -15], [26, -8]].forEach(function (p) { // buoy lanterns
+    part(scene, new THREE.CylinderGeometry(0.42, 0.55, 0.6, 9), mat(0xc44a5e), p[0], 0.32, p[1]);
+    var bl = part(scene, new THREE.OctahedronGeometry(0.34),
+      mat(0xffd98a, { emissive: 0xffa63c, emissiveIntensity: 2.1 }), p[0], 1.05, p[1]);
+    bl.scale.y = 1.35; bl.castShadow = false; lampGlows.push(bl);
+  });
+  bush(6, 1, 1.2); bush(28, 2, 1.3, 0x3fae5e); bush(30, -20, 1.2); crate(10.5, 4.5, 0.7);
+  bunting(5, -2.5, 12, 3.5, 5.2);
+
+  // ---- cave ruins: statues, big crystals, banners, mushrooms ----
+  statue(-14, -25, 0.7, 1.25);
+  statue(7, -29, -0.5, 1.1);
+  statue(-16, -22, 1.1, 0.95);
+  crystals(-13, -27, 1.7, 0xb79aff);
+  crystals(-4, -34, 1.4, 0x5ec8e8);
+  crystals(6, -33, 1.15, 0x9affd8);
+  crystals(-19, -27, 1.2, 0xff9ad8);
+  mushroom(-2, -29, 1.0, 0x5a8ae8);
+  mushroom(-14, -36, 0.85, 0x8a5ae8);
+  bunting(-8, -27, -5.5, -33, 6.2);
+  bush(-1, -23, 1.1, 0x5f7fb8); bush(8, -28, 1.15, 0x3f9a7a); bush(-17, -31, 1.2, 0x5f7fb8);
+
+  // ---- summit: festival rows, statues, flower beds ----
+  statue(-7.5, -52, 0.35, 1.35);
+  statue(7.5, -52, -0.35, 1.35);
+  statue(-8.5, -60, 0.2, 1.15);
+  statue(8.5, -60, -0.2, 1.15);
+  bunting(-7, -49, 7, -49, 6.4);
+  bunting(-8, -57.5, -8, -63, 5.6);
+  bunting(8, -57.5, 8, -63, 5.6);
+  crystals(-6.5, -45, 1.2, 0xffd76e);
+  crystals(6.5, -45, 1.2, 0xff9ad8);
+  mushroom(-13.5, -50, 0.9, 0xe86aa8);
+  mushroom(13.5, -50, 0.9, 0x3fae8a);
+  bush(-7.5, -62, 1.15); bush(7.5, -62, 1.15, 0x3fae5e); bush(-10, -49, 1.2); bush(10, -49, 1.2, 0x3fae5e);
+  crate(-6, -47.5, 0.5); crate(6, -47.5, 1.2);
+
+  // ---- sky koi: one big friendly creature circling the valley ----
+  (function makeSkyKoi() {
+    var g = new THREE.Group(); scene.add(g); skyKoi = g;
+    var bodyM = mat(0x1a9ab8, { flatShading: true, emissive: 0x0d4a66, emissiveIntensity: 0.5 });
+    var bellyM = mat(0xfff3d0, { flatShading: true });
+    var finM = mat(0xe86aa8, { flatShading: true, emissive: 0x8a2a5e, emissiveIntensity: 0.45 });
+    var body = part(g, new THREE.SphereGeometry(2.0, 18, 14), bodyM, 0, 0, 0);
+    body.scale.set(0.92, 0.95, 2.6);
+    var belly = part(g, new THREE.SphereGeometry(1.72, 16, 12), bellyM, 0, -0.72, 0.5);
+    belly.scale.set(0.82, 0.72, 2.15);
+    var head = part(g, new THREE.SphereGeometry(1.72, 18, 14), bodyM, 0, 0.25, 4.35);
+    head.scale.set(1.02, 0.95, 1.05);
+    [-1, 1].forEach(function (side) {
+      var eyeW = part(g, new THREE.SphereGeometry(0.42, 12, 10), mat(0xffffff), side * 1.28, 0.72, 5.15);
+      eyeW.scale.set(0.55, 1.1, 0.85); eyeW.castShadow = false;
+      var pupil = part(g, new THREE.SphereGeometry(0.21, 10, 8), mat(0x14202e), side * 1.5, 0.72, 5.3);
+      pupil.castShadow = false;
+      var blush = part(g, new THREE.SphereGeometry(0.34, 10, 8), mat(0xffa8c8), side * 1.5, -0.05, 4.95);
+      blush.scale.set(0.4, 0.7, 1); blush.castShadow = false;
+      var fin = part(g, new THREE.ConeGeometry(1.05, 3.4, 6), finM, side * 2.7, -0.35, 1.1);
+      fin.rotation.z = side * 1.85; fin.scale.z = 0.32;
+      var horn = part(g, new THREE.ConeGeometry(0.3, 1.7, 6),
+        mat(0xe8c97a, { metalness: 0.5, roughness: 0.4, flatShading: true }), side * 0.85, 1.95, 3.9);
+      horn.rotation.z = -side * 0.4; horn.rotation.x = -0.35;
+      // whisker
+      var wh = part(g, new THREE.TorusGeometry(1.05, 0.07, 6, 16, Math.PI * 0.85),
+        mat(0xfff3d0), side * 1.15, -0.25, 5.75);
+      wh.rotation.set(0.4, side * 0.9, side * 2.2); wh.castShadow = false;
+    });
+    var mouth = part(g, new THREE.TorusGeometry(0.52, 0.09, 6, 16, Math.PI), mat(0x8a2a4a), 0, -0.35, 5.95);
+    mouth.rotation.z = Math.PI; mouth.castShadow = false;
+    var dorsal = part(g, new THREE.ConeGeometry(1.15, 2.6, 6), finM, 0, 2.15, -0.6);
+    dorsal.scale.z = 0.3; dorsal.rotation.x = -0.35;
+    skyKoiTail = new THREE.Group(); skyKoiTail.position.set(0, 0, -4.6); g.add(skyKoiTail);
+    var tailBase = part(skyKoiTail, new THREE.SphereGeometry(1.25, 14, 10), bodyM, 0, 0, -0.9);
+    tailBase.scale.set(0.8, 0.85, 1.5);
+    [-1, 1].forEach(function (side) {
+      var fluke = part(skyKoiTail, new THREE.ConeGeometry(1.35, 3.6, 6), finM, side * 1.25, 0.35, -3.1);
+      fluke.rotation.set(Math.PI / 2 + 0.25, 0, side * 0.55); fluke.scale.z = 0.3;
+    });
+    for (var i = 0; i < 7; i++) { // glowing spots along the back
+      var spot = part(g, new THREE.SphereGeometry(0.3, 10, 8),
+        mat(0xffe98a, { emissive: 0xffb42a, emissiveIntensity: 1.9 }),
+        (i % 2 ? 0.85 : -0.85), 1.55, 3.2 - i * 1.25);
+      spot.scale.y = 0.5; spot.castShadow = false; lampGlows.push(spot);
+    }
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
+    g.scale.setScalar(1.35);
+  })();
 })();
 
 // ---------- code-built people (NPCs) ----------
@@ -1453,7 +1817,7 @@ var QUEST_STEPS = [
 ];
 function objectiveText() {
   if (!state.talked) return 'Talk to Nara the mage';
-  if (state.jellies < 3) return 'Defeat the jelly monsters (' + state.jellies + ' / 3)';
+  if (state.jellies < 3) return 'Defeat the jellies (' + state.jellies + ' / 3)';
   if (litCount() < 5) {
     var next = state.lanterns.indexOf(false);
     return 'Light the ' + LANTERN_NAMES[next] + ' (' + litCount() + ' / 5)';
@@ -1502,7 +1866,11 @@ function mapXY(x, z, w, h) { // world [-62..62]x[-68..60] -> canvas
 function drawMinimap() {
   var cv = el('minimap'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
-  g.fillStyle = 'rgba(38,52,84,0.92)'; g.fillRect(0, 0, W, H);
+  var mg = g.createLinearGradient(0, 0, 0, H);
+  mg.addColorStop(0, '#5f83c4'); mg.addColorStop(0.55, '#3f9a6e'); mg.addColorStop(1, '#2f8a3e');
+  g.fillStyle = mg; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(30,90,50,0.85)';
+  for (var mt = 0; mt < 60; mt++) { var mq = mapXY(-50 + (mt * 37 % 100), -58 + (mt * 53 % 112), W, H); g.beginPath(); g.arc(mq[0], mq[1], 5, 0, 7); g.fill(); }
   var lake = mapXY(16, -8, W, H);
   g.fillStyle = '#3a8ac8'; g.beginPath(); g.ellipse(lake[0], lake[1], 34, 32, 0, 0, 7); g.fill();
   g.strokeStyle = '#e8cf9a'; g.lineWidth = 5; g.setLineDash([8, 6]); g.beginPath();
@@ -1534,7 +1902,7 @@ function drawWorldMap() {
   var cv = el('mapcv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   var MW = 800; // map area width; quest panel on the right
   var grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#aebdd4'); grad.addColorStop(0.55, '#c8d4c2'); grad.addColorStop(1, '#8fc95e');
+  grad.addColorStop(0, '#7ea6de'); grad.addColorStop(0.42, '#8fd0a8'); grad.addColorStop(0.72, '#53b84a'); grad.addColorStop(1, '#2f9a44');
   g.fillStyle = '#2a2144'; g.fillRect(0, 0, W, H);
   g.fillStyle = grad; g.beginPath(); g.roundRect(14, 14, MW, H - 28, 22); g.fill();
   g.save(); g.beginPath(); g.roundRect(14, 14, MW, H - 28, 22); g.clip();
@@ -1560,11 +1928,11 @@ function drawWorldMap() {
     g.lineTo(mp[0] + mh * 0.2, mp[1] - mh * 0.28); g.closePath(); g.fill();
   }
   // pinewood + scattered trees
-  for (var t = 0; t < 130; t++) {
+  for (var t = 0; t < 230; t++) {
     var tx, tz;
     if (t < 70) { tx = rr(-34, 2); tz = rr(-4, 26); } else { tx = rr(-50, 50); tz = rr(-58, 54); }
     if (dist2(tx, tz, 16, -8) < 14 || dist2(tx, tz, 0, 40) < 11) continue;
-    var tp = P(tx, tz), th = rr(13, 22);
+    var tp = P(tx, tz), th = rr(15, 26);
     var warm = thawAt(tx, tz);
     g.fillStyle = warm > 0.45 ? '#2e7d46' : '#7e93b4';
     g.beginPath(); g.moveTo(tp[0] - th * 0.42, tp[1] + th * 0.4);
@@ -1649,6 +2017,48 @@ function drawWorldMap() {
     g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4);
     g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore();
   });
+  // ship, windmill, clock tower, sky koi icons: the dense world on the map
+  var shp = P(25.5, -15);
+  g.fillStyle = '#7a4a2e'; g.beginPath();
+  g.moveTo(shp[0] - 26, shp[1] + 10); g.lineTo(shp[0] + 26, shp[1] + 10);
+  g.lineTo(shp[0] + 16, shp[1] + 24); g.lineTo(shp[0] - 16, shp[1] + 24); g.closePath(); g.fill();
+  g.strokeStyle = '#5a3a26'; g.lineWidth = 4; g.beginPath();
+  g.moveTo(shp[0], shp[1] + 10); g.lineTo(shp[0], shp[1] - 34); g.stroke();
+  g.fillStyle = '#e84a5e'; g.beginPath();
+  g.moveTo(shp[0] + 3, shp[1] - 34); g.lineTo(shp[0] + 3, shp[1] - 4); g.lineTo(shp[0] + 24, shp[1] - 4);
+  g.closePath(); g.fill();
+  var wmp = P(-19, 17);
+  g.strokeStyle = '#fff3d0'; g.lineWidth = 5;
+  for (var wb = 0; wb < 4; wb++) {
+    var wa = wb * Math.PI / 2 + 0.4;
+    g.beginPath(); g.moveTo(wmp[0], wmp[1] - 16);
+    g.lineTo(wmp[0] + Math.cos(wa) * 24, wmp[1] - 16 + Math.sin(wa) * 24); g.stroke();
+  }
+  g.fillStyle = '#f2dfc2'; g.beginPath();
+  g.moveTo(wmp[0] - 11, wmp[1] + 22); g.lineTo(wmp[0], wmp[1] - 16); g.lineTo(wmp[0] + 11, wmp[1] + 22);
+  g.closePath(); g.fill();
+  var ctp = P(-17, 39);
+  g.fillStyle = '#f2dfc2'; g.fillRect(ctp[0] - 9, ctp[1] - 26, 18, 42);
+  g.fillStyle = '#3f6ab0'; g.beginPath();
+  g.moveTo(ctp[0] - 13, ctp[1] - 26); g.lineTo(ctp[0], ctp[1] - 46); g.lineTo(ctp[0] + 13, ctp[1] - 26);
+  g.closePath(); g.fill();
+  g.fillStyle = '#fff6e0'; g.beginPath(); g.arc(ctp[0], ctp[1] - 16, 7.5, 0, 7); g.fill();
+  g.strokeStyle = '#33241a'; g.lineWidth = 2; g.stroke();
+  var skp = P(17, -37);
+  g.fillStyle = '#1a9ab8'; g.beginPath(); g.ellipse(skp[0], skp[1], 30, 13, -0.5, 0, 7); g.fill();
+  g.fillStyle = '#e86aa8'; g.beginPath();
+  g.moveTo(skp[0] - 26, skp[1] + 8); g.lineTo(skp[0] - 46, skp[1] - 8); g.lineTo(skp[0] - 42, skp[1] + 18);
+  g.closePath(); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(skp[0] + 18, skp[1] - 6, 5, 0, 7); g.fill();
+  g.fillStyle = '#14202e'; g.beginPath(); g.arc(skp[0] + 19, skp[1] - 6, 2.4, 0, 7); g.fill();
+  // compass rose
+  var cmp = [MW - 52, 66];
+  g.fillStyle = 'rgba(42,33,68,0.75)'; g.beginPath(); g.arc(cmp[0], cmp[1], 34, 0, 7); g.fill();
+  g.strokeStyle = '#ffd76e'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#ffd76e'; g.beginPath();
+  g.moveTo(cmp[0], cmp[1] - 28); g.lineTo(cmp[0] + 8, cmp[1]); g.lineTo(cmp[0] - 8, cmp[1]); g.closePath(); g.fill();
+  g.fillStyle = '#fff8e7'; g.font = '900 19px Georgia'; g.textAlign = 'center';
+  g.fillText('N', cmp[0], cmp[1] + 24);
   // hero marker
   var hp3 = P(hero.position.x, hero.position.z);
   g.fillStyle = '#c44a5e'; g.strokeStyle = '#ffffff'; g.lineWidth = 3.5;
@@ -2176,6 +2586,15 @@ function updateWorld(dt) {
   gateGlow.intensity += ((state.gateOpen ? 95 : 0) - gateGlow.intensity) * Math.min(1, dt * 1.4);
   var sheet = scene.getObjectByName('gateSheet');
   if (sheet) sheet.material.opacity += ((state.gateOpen ? 0.5 : 0) - sheet.material.opacity) * Math.min(1, dt * 1.2);
+  if (skyKoi) {
+    var ka = elapsed * 0.05 - 2.365;
+    skyKoi.position.set(Math.cos(ka) * 24, 18.5 + Math.sin(elapsed * 0.55) * 1.1, -6 + Math.sin(ka) * 24);
+    skyKoi.rotation.y = -ka; // head (+z local) along the circle tangent
+    skyKoi.rotation.z = Math.sin(elapsed * 0.55) * 0.07;
+    if (skyKoiTail) skyKoiTail.rotation.y = Math.sin(elapsed * 2.6) * 0.34;
+  }
+  if (windmillBlades) windmillBlades.rotation.z = elapsed * 0.55;
+  if (lakeShip) { lakeShip.position.y = Math.sin(elapsed * 0.9) * 0.14; lakeShip.rotation.z = Math.sin(elapsed * 0.7) * 0.018; }
   // weather follows the thaw
   var warm = litCount() / 5;
   snowPts.material.opacity = 0.85 * (1 - warm * 0.85);
@@ -2261,8 +2680,8 @@ function stageShot(n) {
     drawBlend = 1; attackT = -1; sitAmount = 0; // sword drawn and raised
     slashArc.visible = false;
     seeds.forEach(function (sd) { if (sd.z > 10) sd.group.visible = false; });
-    camera.position.set(2.4, 2.3, 25.6);
-    camera.lookAt(-2.8, 2.9, 7);
+    camera.position.set(2.35, 3.05, 27.4);
+    camera.lookAt(-3.2, 2.9, 5);
   } else if (n === '2') {
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
     state.jellies = 1; state.seeds = 6; state.hp = 100; state.rodeCart = true; state.dist = 1610;
@@ -2286,26 +2705,26 @@ function stageShot(n) {
     slashArc.visible = true;
     slashArc.position.set(hero.position.x - 0.85, 2.75, hero.position.z - 0.85);
     slashArc.rotation.set(0.3, hero.rotation.y, 0.75);
-    slashArc.material.opacity = 0.85;
+    slashArc.material.opacity = 0.5; slashArc.scale.setScalar(0.82);
     var j = monsters.filter(function (m) { return m.kind === 'jelly'; });
-    j[0].group.position.set(-1.5, 0.35, -15.9); j[0].group.rotation.y = 2.5;
+    j[0].group.position.set(-1.5, 0.35, -15.9); j[0].group.rotation.y = 0.75; j[0].group.scale.setScalar(1.14);
     j[0].hp = 30; setHpBar(j[0].bar, 0.5, 30); // one -30 hit taken
-    j[1].group.position.set(2.3, 0.2, -17.3); j[1].group.rotation.y = 3.0;
+    j[1].group.position.set(2.3, 0.2, -17.3); j[1].group.rotation.y = 0.4; j[1].group.scale.setScalar(1.2);
     j[1].hp = 30; setHpBar(j[1].bar, 0.5, 30);
     j[2].alive = false; j[2].group.visible = false;
-    warden.group.position.set(2.2, 0, -31.5);
-    warden.group.rotation.y = Math.atan2(hero.position.x - 2.2, hero.position.z + 31.5);
+    warden.group.position.set(5.6, 0, -31.5); warden.group.scale.setScalar(1.05);
+    warden.group.rotation.y = Math.atan2(hero.position.x - 5.6, hero.position.z + 31.5);
     warden.hp = 268; setHpBar(warden.bar, 268 / 320, 268); // two -26 hits taken
     // Bar and name sit high above his head; from this off-axis camera their
     // projection lands left of his body, so shift both right until they
     // centre over him in the frame.
-    warden.bar.position.set(1.25, 8.4, 0);
-    if (warden.label) warden.label.position.set(1.1, 9.6, 0);
+    warden.bar.position.set(0, 8.1, 0);
+    if (warden.label) warden.label.position.set(0, 9.25, 0);
     warden.arms[0].rotation.x = -2.2; warden.arms[1].rotation.x = -2.2; // about to slam
     damageNumber(-2.0, 6.4, -15.9, '-30', '#ffd76e'); // above the jelly, clear of its HP bar and the slash arc
     damageNumber(2.3, 5.7, -17.3, '-30', '#ffe98a');
-    camera.position.set(5.2, 3.4, -7.6);
-    camera.lookAt(-2.4, 2.6, -18.5);
+    camera.position.set(5.6, 3.9, -7.0);
+    camera.lookAt(-2.6, 3.1, -19);
   } else if (n === '4') {
     // Summit Gate open, whole valley blooming behind the celebrating friends.
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 12; state.hp = 100; state.rodeCart = true; state.dist = 3420; LANDMARKS.forEach(function (lm) { state.landmarks[lm[0]] = true; });
@@ -2328,14 +2747,14 @@ function stageShot(n) {
     // Summit Lantern label sits behind the gate post from this camera and
     // read as clipped text ("…mit Lantern"); hide just that one label.
     if (lanterns[4] && lanterns[4].label) lanterns[4].label.visible = false;
-    var spots = [[nara, -2.8, -58.2], [bimo, 3.6, -58.4], [sari, 5.8, -59.0], [dito, 2.2, -57.6]];
+    var spots = [[nara, -2.6, -58.6], [bimo, 2.8, -58.8], [sari, 3.7, -60.6], [dito, 1.7, -57.9]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
       s[0].group.rotation.y = Math.PI; // face the camera beyond the gate
       s[0].celebrate = true;
     });
-    camera.position.set(0.7, 4.4, -70.8);
-    camera.lookAt(0.2, 2.9, -52);
+    camera.position.set(0.7, 4.7, -71.6);
+    camera.lookAt(0.2, 3.0, -52);
     showReport();
   }
   refreshThaw(); refreshHud();

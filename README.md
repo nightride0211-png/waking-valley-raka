@@ -11,7 +11,12 @@ wind-cart — Ember Village, Pinewood, Mirror Lake, Cave Ruins, Summit Gate —
 and lights the five shrine lanterns one by one. Each lit lantern thaws and
 blooms its district in front of you and throws a beam of light into the sky:
 ice melts, grass and flowers return, warm light spreads, and the route onward
-opens. A Stone Warden guards the Summit Gate at the top of the valley.
+opens. A Stone Warden guards the Summit Gate at the top of the valley. The
+valley is lived in and dense: a clock tower and market stalls in Ember
+Village, a turning windmill and giant mushrooms in Pinewood, a big red-sailed
+ship and the sunken bell on Mirror Lake, statues and crystals in the Cave
+Ruins, festival bunting at the Summit Gate, and a friendly sky koi circling
+overhead.
 
 ## How to play
 
