@@ -1425,9 +1425,8 @@ function taskCount() {
   if (state.seeds >= 6) t++;
   if (state.seeds >= 12) t++;
   if (state.rodeCart) t++;
-  if (landmarkCount() >= 6) t++;
   if (landmarkCount() >= 12) t++;
-  return t; // of 18
+  return t; // of 18 (a landmarks>=6 tier as well would make 19)
 }
 function toggleCart() {
   if (!heroReady || mapOpen || sitting) return;
@@ -1624,10 +1623,12 @@ function drawWorldMap() {
     g.fillStyle = '#33241a'; g.font = '900 21px Georgia'; g.textAlign = 'center';
     g.fillText(String(i3 + 1), q[0], q[1] + 7);
     g.font = '800 16px Georgia';
-    // Pinewood label goes up-left so the hero "R" marker (staged beside that
-    // lantern) never covers its last letters.
-    var lx = q[0] + (i3 === 3 ? 34 : (i3 === 1 ? -72 : 0));
-    var ly = q[1] + (i3 === 3 ? -26 : (i3 === 1 ? -24 : 38));
+    // Label offsets keep every lantern name clear of the region names and
+    // the hero "R" marker: Pinewood Lantern sits right of its circle (the
+    // "Pinewood" region name is up-left), Lake Lantern above its circle
+    // ("Mirror Lake" is below), Ruins Lantern up-right of the cave.
+    var loff = [[0, 38], [92, -6], [-22, -36], [40, -28], [0, 38]][i3];
+    var lx = q[0] + loff[0], ly = q[1] + loff[1];
     g.lineWidth = 4; g.strokeStyle = 'rgba(255,248,231,0.85)';
     g.strokeText(LANTERN_NAMES[i3], lx, ly);
     g.fillStyle = '#2a2144'; g.fillText(LANTERN_NAMES[i3], lx, ly);
@@ -1644,9 +1645,9 @@ function drawWorldMap() {
   LANDMARKS.forEach(function (lm) {
     var q = P(lm[1], lm[2]);
     g.fillStyle = state.landmarks[lm[0]] ? '#5ec8e8' : 'rgba(120,140,170,0.75)';
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.6;
     g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4);
-    g.fillRect(-6, -6, 12, 12); g.restore();
-    g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.strokeRect(q[0] - 6, q[1] - 6, 12, 12);
+    g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore();
   });
   // hero marker
   var hp3 = P(hero.position.x, hero.position.z);
@@ -1691,7 +1692,7 @@ function drawWorldMap() {
   g.fillText('Landmarks ' + landmarkCount() + ' / 12', px, 590);
   g.fillText('Tasks ' + taskCount() + ' / 18 · 5 districts', px, 624);
   g.font = 'italic 16.5px Georgia'; g.fillStyle = '#cfc4ee';
-  g.fillText('Gold = thawed · Grey = frozen · M close', px, 654);
+  g.fillText('Warm glow = thawed · ◆ = landmark · M close', px, 654);
 }
 function toggleMap(force) {
   mapOpen = force !== undefined ? force : !mapOpen;
@@ -2223,6 +2224,11 @@ function setClipPose(name, frac) {
   if (mixer) mixer.update(0);
 }
 function stageShot(n) {
+  // Counter ledger (26 Dec audit fix): every counter only rises across
+  // photos 1-2-3-4 and quest checkmarks match the counters in the same
+  // photo. Lanterns 2,2,2,5 · jellies 1,1,1,3 (two alive in the combat
+  // shot) · tasks 7,8,9,18 · seeds 4,6,7,12 · landmarks 5,7,8,12.
+  // Photo 4 is 18/18, so seeds and landmarks must be complete there too.
   elapsed = 12.3;
   el('bubble').style.display = 'none';
   el('controls').style.display = 'none'; // controls box never appears in photos
@@ -2233,7 +2239,7 @@ function stageShot(n) {
     // him, frozen lake/bridge/ruins/summit ahead: before/after in one picture.
     // The wind-cart is parked small in the background, not ridden.
     state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
-    state.jellies = 3; state.seeds = 4; state.hp = 100;
+    state.jellies = 1; state.seeds = 4; state.hp = 100;
     state.lanterns = [true, true, false, false, false];
     state.rodeCart = true; state.speedKmh = 0; state.dist = 1240;
     LANDMARKS.slice(0, 5).forEach(function (lm) { state.landmarks[lm[0]] = true; });
@@ -2258,8 +2264,8 @@ function stageShot(n) {
     camera.position.set(2.4, 2.3, 25.6);
     camera.lookAt(-2.8, 2.9, 7);
   } else if (n === '2') {
-    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true };
-    state.jellies = 3; state.seeds = 7; state.hp = 100; state.rodeCart = true; state.dist = 1610;
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true };
+    state.jellies = 1; state.seeds = 6; state.hp = 100; state.rodeCart = true; state.dist = 1610;
     state.lanterns = [true, true, false, false, false];
     LANDMARKS.slice(0, 7).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     monsters.forEach(function (m) { if (m.kind === 'jelly') { m.alive = false; m.group.visible = false; } });
@@ -2269,7 +2275,8 @@ function stageShot(n) {
     toggleMap(true);
   } else if (n === '3') {
     // Lake-shore combat: mid-slash, jellies in front, Warden and cave behind.
-    state.talked = true; state.talkedTo = { Bimo: true }; state.jellies = 1; state.seeds = 5; state.hp = 82; // one -18 hit taken
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 1; state.seeds = 7; state.hp = 82; // one -18 hit taken
+    el('speed').style.display = 'none'; // on foot mid-fight: a 0 km/h box only confuses
     state.rodeCart = true; state.dist = 1980; LANDMARKS.slice(0, 8).forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, false, false, false];
     hero.position.set(1.35, 0, -12.4);
@@ -2289,14 +2296,19 @@ function stageShot(n) {
     warden.group.position.set(2.2, 0, -31.5);
     warden.group.rotation.y = Math.atan2(hero.position.x - 2.2, hero.position.z + 31.5);
     warden.hp = 268; setHpBar(warden.bar, 268 / 320, 268); // two -26 hits taken
+    // Bar and name sit high above his head; from this off-axis camera their
+    // projection lands left of his body, so shift both right until they
+    // centre over him in the frame.
+    warden.bar.position.set(1.25, 8.4, 0);
+    if (warden.label) warden.label.position.set(1.1, 9.6, 0);
     warden.arms[0].rotation.x = -2.2; warden.arms[1].rotation.x = -2.2; // about to slam
-    damageNumber(-3.1, 4.35, -15.9, '-30', '#ffd76e'); // clear of HP bars and the Warden's face
-    damageNumber(1.35, 5.0, -17.3, '-30', '#ffe98a');
+    damageNumber(-2.0, 6.4, -15.9, '-30', '#ffd76e'); // above the jelly, clear of its HP bar and the slash arc
+    damageNumber(2.3, 5.7, -17.3, '-30', '#ffe98a');
     camera.position.set(5.2, 3.4, -7.6);
     camera.lookAt(-2.4, 2.6, -18.5);
   } else if (n === '4') {
     // Summit Gate open, whole valley blooming behind the celebrating friends.
-    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 9; state.hp = 100; state.rodeCart = true; state.dist = 3420; LANDMARKS.slice(0, 11).forEach(function (lm) { state.landmarks[lm[0]] = true; });
+    state.talked = true; state.talkedTo = { Bimo: true, Sari: true, Dito: true }; state.jellies = 3; state.seeds = 12; state.hp = 100; state.rodeCart = true; state.dist = 3420; LANDMARKS.forEach(function (lm) { state.landmarks[lm[0]] = true; });
     state.lanterns = [true, true, true, true, true];
     state.wardenDown = true; state.gateOpen = true;
     monsters.forEach(function (m) {
@@ -2309,21 +2321,21 @@ function stageShot(n) {
     gateGlow.intensity = 38; // warm, not flat orange
     var sheet = scene.getObjectByName('gateSheet');
     if (sheet) sheet.material.opacity = 0.30;
-    hero.position.set(0.7, 0, -60.3); heroYaw = Math.PI; hero.rotation.y = Math.PI;
+    hero.position.set(0.7, 0, -61.8); heroYaw = Math.PI; hero.rotation.y = Math.PI; // closer to camera: Raka reads larger than the friends
     setClipPose('idle', 0.3);
     drawBlend = 0;
     npcs.forEach(function (n) { if (n.label) n.label.visible = false; });
     // Summit Lantern label sits behind the gate post from this camera and
     // read as clipped text ("…mit Lantern"); hide just that one label.
     if (lanterns[4] && lanterns[4].label) lanterns[4].label.visible = false;
-    var spots = [[nara, -2.6, -58.6], [bimo, 3.4, -58.8], [sari, 5.6, -59.6], [dito, 2.1, -57.9]];
+    var spots = [[nara, -2.8, -58.2], [bimo, 3.6, -58.4], [sari, 5.8, -59.0], [dito, 2.2, -57.6]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
       s[0].group.rotation.y = Math.PI; // face the camera beyond the gate
       s[0].celebrate = true;
     });
-    camera.position.set(0.7, 4.6, -71.5);
-    camera.lookAt(0.2, 3.0, -52);
+    camera.position.set(0.7, 4.4, -70.8);
+    camera.lookAt(0.2, 2.9, -52);
     showReport();
   }
   refreshThaw(); refreshHud();
