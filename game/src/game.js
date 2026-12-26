@@ -1113,118 +1113,299 @@ var skyKoi = null, skyKoiTail = null, windmillBlades = null, lakeShip = null;
 })();
 
 // ---------- code-built people (NPCs) ----------
+// Layered code-built townsfolk: human proportions (small head, neck,
+// shoulders, waist), readable faces, distinct hair, layered clothes with
+// folds/aprons/armour, hands with separate fingers, boots on the ground.
+// Still stylised, but no longer plain cone dolls.
+function shade(hex, f) {
+  var c = new THREE.Color(hex); c.multiplyScalar(f); return mat(c.getHex());
+}
 function makePerson(o) {
-  // o: height, skin, hair, hairStyle('long'|'bun'|'hat'|'cap'|'short'), dress, trim, pants, staff/spear
   var g = new THREE.Group(); scene.add(g);
-  var H = o.height, s = H / 2.62; g.scale.setScalar(s);
-  var skin = mat(o.skin), hairM = mat(o.hair), dressM = mat(o.dress), trimM = mat(o.trim);
+  var H = o.height, s = H / 3.18; g.scale.setScalar(s);
+  var skin = mat(o.skin), skinD = shade(o.skin, 0.88);
+  var hairM = mat(o.hair), hairL = shade(o.hair, 1.45), hairD = shade(o.hair, 0.72);
+  var dressM = mat(o.dress), dressD = shade(o.dress, 0.74), dressL = shade(o.dress, 1.22);
+  var trimM = mat(o.trim), pantsM = mat(o.pants || o.dress), pantsD = shade(o.pants || o.dress, 0.78);
+  var leather = mat(0x5a3d28), leatherD = mat(0x3f2a1c), cream = mat(0xfff3d8);
+  var gold = mat(0xe8c97a, { metalness: 0.55, roughness: 0.35 });
+  var steel = mat(0xaab6c8, { metalness: 0.6, roughness: 0.38 });
   var legs = [], arms = [];
+
+  function ball(parent, r, material, x, y, z, sx, sy, sz) {
+    var m = part(parent, new THREE.SphereGeometry(r, 14, 11), material, x, y, z);
+    m.scale.set(sx || 1, sy || 1, sz || 1); return m;
+  }
+  function tube(parent, r1, r2, len, material, x, y, z, rx, rz) {
+    var m = part(parent, new THREE.CylinderGeometry(r1, r2, len, 10), material, x, y, z);
+    m.rotation.x = rx || 0; m.rotation.z = rz || 0; return m;
+  }
+  function box(parent, w, h, d, material, x, y, z, rx, ry, rz) {
+    var m = part(parent, new THREE.BoxGeometry(w, h, d), material, x, y, z);
+    m.rotation.set(rx || 0, ry || 0, rz || 0); return m;
+  }
+
+  // ----- legs: thigh, knee, shin, boot with toe (feet flat on y=0) -----
   [-1, 1].forEach(function (side) {
-    var hip = new THREE.Group(); hip.position.set(side * 0.21, 1.28, 0); g.add(hip);
-    var leg = part(hip, new THREE.CylinderGeometry(0.15, 0.12, 1.15, 8), mat(o.pants || o.dress), 0, -0.55, 0);
-    leg.scale.z = 0.9;
-    part(hip, new THREE.BoxGeometry(0.24, 0.14, 0.42), mat(0x4a3226), 0, -1.16, 0.09); // shoe
+    var hip = new THREE.Group(); hip.position.set(side * 0.18, 1.38, 0); g.add(hip);
+    var thighM = o.gown ? dressD : pantsM;
+    tube(hip, 0.145, 0.115, 0.62, thighM, 0, -0.3, 0);
+    ball(hip, 0.115, o.armor ? steel : thighM, 0, -0.62, 0.02, 1, 0.9, 1); // knee
+    tube(hip, 0.1, 0.082, 0.56, o.gown ? skin : pantsD, 0, -0.92, 0);
+    if (!o.gown) tube(hip, 0.115, 0.125, 0.16, trimM, 0, -1.08, 0); // rolled cuff / greave band
+    tube(hip, 0.12, 0.13, 0.2, leather, 0, -1.2, 0); // boot shaft
+    box(hip, 0.2, 0.13, 0.4, leatherD, 0, -1.315, 0.09); // boot foot, sole at y=0
+    ball(hip, 0.1, leatherD, 0, -1.32, 0.28, 0.95, 0.62, 1); // rounded toe
     legs.push(hip);
-    var sh = new THREE.Group(); sh.position.set(side * 0.52, 2.18, 0); g.add(sh);
-    var arm = part(sh, new THREE.CylinderGeometry(0.13, 0.11, 1.02, 8), dressM, side * 0.06, -0.46, 0);
-    arm.rotation.z = side * 0.13;
-    part(sh, new THREE.SphereGeometry(0.14, 10, 8), skin, side * 0.13, -0.98, 0); // hand
+  });
+
+  // ----- pelvis, waist, torso (tapered, layered) -----
+  ball(g, 0.34, o.gown ? dressM : pantsM, 0, 1.46, 0, 1.08, 0.72, 0.82); // pelvis
+  if (o.gown) {
+    // layered skirt: main flare ending above the boots, hem trim, fold strips
+    var skirt = tube(g, 0.34, 0.64, 1.34, dressM, 0, 1.12, 0); skirt.scale.z = 0.84;
+    var hem = part(g, new THREE.TorusGeometry(0.63, 0.045, 8, 24), trimM, 0, 0.47, 0);
+    hem.rotation.x = Math.PI / 2; hem.scale.set(1, 0.84, 1);
+    for (var fi = -3; fi <= 3; fi++) { // vertical folds, front and sides
+      var fa = fi * 0.42, fx = Math.sin(fa) * 0.45, fz = Math.cos(fa) * 0.38;
+      var fold = tube(g, 0.022, 0.04, 1.02, fi % 2 ? dressL : dressD, fx, 1.06, fz, Math.cos(fa) * 0.18, -Math.sin(fa) * 0.18);
+      fold.castShadow = false;
+    }
+    // overskirt front panel + apron for the seller
+    var panel = box(g, 0.36, 0.84, 0.05, o.apron ? cream : dressL, 0, 1.1, 0.4, 0.16, 0, 0);
+    panel.scale.x = 1;
+    if (o.apron) {
+      box(g, 0.28, 0.24, 0.04, shade(0xfff3d8, 0.92), 0, 0.92, 0.47, 0.16, 0, 0); // apron pocket
+      ball(g, 0.065, mat(0xe8a860), -0.09, 1.06, 0.49, 1, 0.8, 0.7); // bun peeking out
+      ball(g, 0.065, mat(0xd8944e), 0.09, 1.06, 0.49, 1, 0.8, 0.7);
+    }
+    var bodice = tube(g, 0.37, 0.29, 0.72, dressM, 0, 2.08, 0); bodice.scale.z = 0.8;
+    ball(g, 0.35, dressM, 0, 2.32, 0, 1.12, 0.78, 0.82); // chest/shoulders
+    var sash = part(g, new THREE.TorusGeometry(0.32, 0.075, 8, 20), trimM, 0, 1.78, 0);
+    sash.rotation.x = Math.PI / 2; sash.scale.set(1, 0.82, 1); // waist sash
+    box(g, 0.13, 0.13, 0.06, gold, 0, 1.78, 0.29, 0, 0, Math.PI / 4); // sash brooch
+    tube(g, 0.3, 0.36, 0.18, dressL, 0, 2.44, 0).scale.z = 0.8; // collar
+  } else {
+    var torso = tube(g, 0.4, 0.31, 0.86, dressM, 0, 1.98, 0); torso.scale.z = 0.8;
+    ball(g, 0.38, dressM, 0, 2.34, 0, 1.18, 0.8, 0.84); // chest/shoulders
+    var belt = part(g, new THREE.TorusGeometry(0.34, 0.07, 8, 20), leather, 0, 1.58, 0);
+    belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.82, 1);
+    box(g, 0.16, 0.12, 0.05, gold, 0, 1.58, 0.3); // belt buckle
+    box(g, 0.2, 0.26, 0.1, leather, 0.34, 1.44, 0.16, 0, 0.3, 0); // belt pouch
+    if (o.armor) { // guard: breastplate, trim cross, tassets
+      var plate = ball(g, 0.4, steel, 0, 2.16, 0.05, 1.02, 1.05, 0.78);
+      plate.castShadow = true;
+      box(g, 0.1, 0.52, 0.05, trimM, 0, 2.18, 0.36);
+      box(g, 0.42, 0.1, 0.05, trimM, 0, 2.3, 0.35);
+      ball(g, 0.09, mat(0xc44a5e), 0, 2.3, 0.4, 1, 1, 0.6); // chest gem
+      [-1, 0, 1].forEach(function (i) {
+        box(g, 0.24, 0.34, 0.05, steel, i * 0.26, 1.38, 0.24, 0.22, i * -0.35, 0); // tassets
+      });
+      var cape = box(g, 0.72, 1.5, 0.05, mat(0xc44a5e), 0, 1.72, -0.36, 0.1, 0, 0);
+      cape.castShadow = true;
+    } else { // kid: open vest over shirt, scarf, satchel
+      box(g, 0.3, 0.62, 0.05, cream, 0, 2.05, 0.3); // shirt front
+      [-1, 1].forEach(function (side) {
+        box(g, 0.2, 0.72, 0.05, dressD, side * 0.24, 2.02, 0.28, 0, side * -0.18, side * 0.06);
+      });
+      var scarf = part(g, new THREE.TorusGeometry(0.24, 0.09, 8, 18), trimM, 0, 2.46, 0);
+      scarf.rotation.x = Math.PI / 2 - 0.25;
+      box(g, 0.16, 0.5, 0.04, trimM, 0.18, 2.14, 0.33, 0.12, 0, -0.14); // scarf tail
+      box(g, 0.34, 0.3, 0.14, leather, -0.42, 1.5, 0.05, 0, 0.25, 0); // satchel
+      box(g, 0.36, 0.12, 0.15, leatherD, -0.42, 1.62, 0.05, 0, 0.25, 0);
+      tube(g, 0.035, 0.035, 0.95, leatherD, -0.1, 2.05, 0.31, 0, 0.72); // satchel strap
+    }
+  }
+  if (o.role === 'mage') { // cloak behind the gown + gem necklace
+    box(g, 0.78, 1.7, 0.05, shade(0x7a3a8e, 1), 0, 1.66, -0.4, 0.09, 0, 0);
+    var neckl = part(g, new THREE.TorusGeometry(0.2, 0.028, 6, 18), gold, 0, 2.42, 0.1);
+    neckl.rotation.x = Math.PI / 2 - 0.5;
+    var gem = part(g, new THREE.OctahedronGeometry(0.09),
+      mat(0xff9ad8, { emissive: 0xd84aa8, emissiveIntensity: 1.5 }), 0, 2.3, 0.34);
+    gem.scale.y = 1.4; gem.castShadow = false; lampGlows.push(gem);
+  }
+
+  // ----- arms: shoulder pad, upper arm, elbow, forearm, cuff, hand+fingers -----
+  [-1, 1].forEach(function (side) {
+    var sh = new THREE.Group(); sh.position.set(side * 0.46, 2.36, 0); g.add(sh);
+    ball(sh, 0.15, o.armor ? steel : dressL, side * 0.03, 0.02, 0, 1, 0.9, 1); // shoulder pad / puff sleeve
+    tube(sh, 0.105, 0.09, 0.56, dressM, side * 0.07, -0.3, 0, 0, side * 0.12);
+    ball(sh, 0.095, dressD, side * 0.1, -0.58, 0.01); // elbow
+    tube(sh, 0.085, 0.07, 0.5, o.gown ? dressL : skin, side * 0.13, -0.82, 0.05, -0.16, side * 0.08);
+    var cuff = part(sh, new THREE.TorusGeometry(0.095, 0.04, 6, 14), trimM, side * 0.15, -1.02, 0.09);
+    cuff.rotation.x = Math.PI / 2 - 0.16;
+    var hand = new THREE.Group(); hand.position.set(side * 0.16, -1.12, 0.12); sh.add(hand);
+    ball(hand, 0.105, skin, 0, 0, 0, 0.9, 1.05, 0.95); // palm
+    for (var fi2 = 0; fi2 < 4; fi2++) { // four separate fingers, slightly curled
+      var fx2 = -0.066 + fi2 * 0.044;
+      var fing = tube(hand, 0.02, 0.017, 0.17, skin, fx2, -0.13, 0.03, -0.35, 0);
+      fing.castShadow = false;
+      ball(hand, 0.02, skinD, fx2, -0.21, 0.06).castShadow = false;
+    }
+    tube(hand, 0.022, 0.018, 0.13, skin, side * -0.1, -0.05, 0.05, -0.3, side * 0.7); // thumb
     arms.push(sh);
   });
-  if (o.gown) { // long gown cone over the legs
-    var gown = part(g, new THREE.CylinderGeometry(0.44, 0.78, 1.75, 14), dressM, 0, 1.02, 0);
-    gown.scale.z = 0.88;
-    part(g, new THREE.TorusGeometry(0.47, 0.07, 8, 18), trimM, 0, 1.86, 0).rotation.x = Math.PI / 2;
-  } else {
-    var torso = part(g, new THREE.CylinderGeometry(0.46, 0.38, 1.12, 12), dressM, 0, 1.82, 0);
-    torso.scale.z = 0.82;
-    part(g, new THREE.TorusGeometry(0.4, 0.07, 8, 18), trimM, 0, 1.32, 0).rotation.x = Math.PI / 2;
-    part(g, new THREE.BoxGeometry(0.5, 0.62, 0.1), trimM, 0, 1.95, 0.36); // chest panel
+  if (o.armor) { // shield on the left forearm, emblem facing out
+    var shield = new THREE.Group(); shield.position.set(-0.42, -0.86, 0.1); arms[0].add(shield);
+    var shBody = tube(shield, 0.35, 0.25, 0.09, steel, 0, 0, 0, Math.PI / 2, 0);
+    shBody.scale.set(0.92, 1, 1.18);
+    var shRim = part(shield, new THREE.TorusGeometry(0.335, 0.04, 6, 22), gold, 0, 0, 0.05);
+    shRim.scale.set(0.92, 1.18, 1);
+    ball(shield, 0.13, mat(0xc44a5e), 0, 0.05, 0.09, 1, 1.25, 0.5);
+    ball(shield, 0.07, gold, 0, 0.05, 0.13, 1, 1, 0.6);
   }
-  var head = new THREE.Group(); head.position.set(0, 2.62, 0); g.add(head);
-  var face = part(head, new THREE.SphereGeometry(0.42, 18, 14), skin, 0, 0, 0);
-  face.scale.set(0.94, 1.04, 0.96);
+  if (o.role === 'seller') { // basket of buns in the left hand
+    var basket = new THREE.Group(); basket.position.set(0.2, -1.34, 0.18); arms[1].add(basket); // right hand stays down when celebrating
+    tube(basket, 0.3, 0.22, 0.3, mat(0xb07a44), 0, 0, 0);
+    var bRim = part(basket, new THREE.TorusGeometry(0.3, 0.04, 6, 18), mat(0x8a5c30), 0, 0.15, 0);
+    bRim.rotation.x = Math.PI / 2;
+    [[-0.13, 0.05], [0.12, 0.08], [0, -0.12], [-0.05, 0.16]].forEach(function (p) {
+      ball(basket, 0.11, mat(0xf0c088), p[0], 0.2, p[1], 1, 0.78, 1);
+    });
+    var handle = part(basket, new THREE.TorusGeometry(0.28, 0.03, 6, 18, Math.PI), mat(0x8a5c30), 0, 0.14, 0);
+    handle.rotation.z = 0;
+  }
+
+  // ----- neck + head: smaller, jaw, readable face -----
+  tube(g, 0.13, 0.15, 0.3, skinD, 0, 2.52, 0); // neck
+  var head = new THREE.Group(); head.position.set(0, 2.84, 0); g.add(head);
+  var face = ball(head, 0.34, skin, 0, 0, 0, 0.9, 1.06, 0.94);
+  ball(head, 0.24, skin, 0, -0.2, 0.05, 0.92, 0.85, 0.9); // jaw/chin
   [-1, 1].forEach(function (side) {
-    var eyeW = part(head, new THREE.SphereGeometry(0.085, 10, 8), mat(0xffffff), side * 0.155, 0.05, 0.37);
-    eyeW.scale.set(0.82, 1.15, 0.45); eyeW.castShadow = false;
-    var pupil = part(head, new THREE.SphereGeometry(0.045, 8, 8), mat(0x241a2e), side * 0.155, 0.05, 0.425);
-    pupil.scale.set(0.8, 1.2, 0.5); pupil.castShadow = false;
-    var blush = part(head, new THREE.SphereGeometry(0.075, 8, 8), mat(0xffa8a0), side * 0.26, -0.1, 0.33);
-    blush.scale.set(1, 0.62, 0.35); blush.castShadow = false;
-    part(head, new THREE.SphereGeometry(0.07, 8, 8), skin, side * 0.4, -0.02, 0).scale.set(0.45, 1, 0.7);
+    ball(head, 0.075, skin, side * 0.31, -0.03, 0, 0.42, 1, 0.68); // ear
+    var eyeW = ball(head, 0.068, mat(0xffffff), side * 0.125, 0.03, 0.295, 0.85, 1.18, 0.45);
+    eyeW.castShadow = false;
+    var iris = ball(head, 0.04, mat(o.eye || 0x3a2a4e), side * 0.125, 0.03, 0.335, 0.85, 1.15, 0.5);
+    iris.castShadow = false;
+    var pup = ball(head, 0.021, mat(0x18101f), side * 0.125, 0.03, 0.36, 0.85, 1.15, 0.5);
+    pup.castShadow = false;
+    var glint = ball(head, 0.013, mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1.2 }),
+      side * 0.11, 0.065, 0.375); glint.castShadow = false;
+    var lid = part(head, new THREE.TorusGeometry(0.07, 0.016, 5, 12, Math.PI), hairD,
+      side * 0.125, 0.075, 0.31);
+    lid.rotation.z = 0.15 * side; lid.castShadow = false; // upper eyelid line
+    var brow = box(head, 0.14, 0.032, 0.04, hairD, side * 0.125, 0.17, 0.31, 0, side * 0.18, side * -0.14);
+    brow.castShadow = false;
+    var blush = ball(head, 0.062, mat(0xffa894), side * 0.2, -0.11, 0.26, 1, 0.62, 0.35);
+    blush.castShadow = false;
   });
-  part(head, new THREE.SphereGeometry(0.05, 8, 8), skin, 0, -0.06, 0.42).scale.set(0.7, 1, 0.7); // nose
-  [-1, 1].forEach(function (side) { // brows give the face expression at distance
-    var brow = part(head, new THREE.BoxGeometry(0.17, 0.04, 0.05), hairM, side * 0.155, 0.21, 0.4);
-    brow.rotation.z = side * -0.16; brow.castShadow = false;
-  });
-  var mouth = part(head, new THREE.TorusGeometry(0.09, 0.022, 6, 12, Math.PI), mat(0x9a4a4a), 0, -0.17, 0.39);
+  ball(head, 0.045, skinD, 0, -0.07, 0.33, 0.72, 1.05, 0.8); // nose
+  var mouth = part(head, new THREE.TorusGeometry(0.075, 0.02, 6, 14, Math.PI), mat(0xa85050), 0, -0.185, 0.3);
   mouth.rotation.z = Math.PI; mouth.castShadow = false;
-  if (o.hairStyle === 'long') {
-    var cap = part(head, new THREE.SphereGeometry(0.46, 16, 12), hairM, 0, 0.1, -0.06);
-    cap.scale.set(1, 1.02, 1);
-    var back = part(head, new THREE.SphereGeometry(0.44, 14, 12), hairM, 0, -0.75, -0.3);
-    back.scale.set(0.95, 1.7, 0.62);
-    [-1, 1].forEach(function (side) {
-      var lock = part(head, new THREE.SphereGeometry(0.17, 10, 8), hairM, side * 0.4, -0.55, 0.12);
-      lock.scale.set(0.7, 2.4, 0.7);
+  ball(head, 0.045, mat(0xc46a6a), 0, -0.235, 0.29, 1.15, 0.55, 0.5).castShadow = false; // lower lip
+
+  // ----- hair / headgear, distinct per NPC -----
+  function hairCap(y, z, sy) {
+    var cap = ball(head, 0.365, hairM, 0, y, z, 0.96, sy || 1, 0.98);
+    return cap;
+  }
+  function fringeStrands(n, len) {
+    for (var i = 0; i < n; i++) {
+      var t = n === 1 ? 0 : (i / (n - 1) - 0.5);
+      var st = ball(head, 0.11, i % 2 ? hairL : hairM, t * 0.44, 0.3 - Math.abs(t) * 0.06, 0.24,
+        0.85, len || 1.15, 0.62);
+      st.rotation.z = -t * 0.55;
+    }
+  }
+  if (o.hairStyle === 'long') { // Nara: long layered waves to the waist
+    hairCap(0.1, -0.07, 1.02); fringeStrands(5, 1.25);
+    [-0.24, 0, 0.24].forEach(function (hx, hi) { // back hair in three wavy columns
+      for (var wi = 0; wi < 4; wi++) {
+        ball(head, 0.17 - wi * 0.018, wi % 2 ? hairD : hairM,
+          hx + Math.sin(wi * 1.7 + hi) * 0.05, -0.28 - wi * 0.34, -0.3 - wi * 0.015,
+          0.92, 1.45, 0.72);
+      }
     });
-    part(head, new THREE.OctahedronGeometry(0.13),
-      mat(0xffd76e, { emissive: 0xffa63c, emissiveIntensity: 1.4 }), 0, 0.52, 0.18); // circlet gem
-  } else if (o.hairStyle === 'bun') {
-    var cap2 = part(head, new THREE.SphereGeometry(0.45, 16, 12), hairM, 0, 0.12, -0.05);
-    cap2.scale.set(1, 0.95, 1);
-    part(head, new THREE.SphereGeometry(0.24, 12, 10), hairM, 0, 0.52, -0.22);
-  } else if (o.hairStyle === 'hat') { // straw hat
-    var cap3 = part(head, new THREE.SphereGeometry(0.44, 16, 12), hairM, 0, 0.1, -0.05);
-    cap3.scale.set(1, 0.95, 1);
-    part(head, new THREE.CylinderGeometry(0.78, 0.82, 0.07, 18), mat(0xe8cf8a), 0, 0.3, 0);
-    part(head, new THREE.CylinderGeometry(0.42, 0.48, 0.34, 14), mat(0xdec078), 0, 0.46, 0);
-    part(head, new THREE.TorusGeometry(0.46, 0.05, 6, 16), mat(0xc44a5e), 0, 0.33, 0).rotation.x = Math.PI / 2;
-  } else if (o.hairStyle === 'helmet') {
-    var helm = part(head, new THREE.SphereGeometry(0.48, 16, 12), mat(0x9aa4ba, { metalness: 0.55, roughness: 0.4 }), 0, 0.14, -0.03);
-    helm.scale.set(1, 0.92, 1);
-    part(head, new THREE.BoxGeometry(0.14, 0.42, 0.62), mat(0xc44a5e), 0, 0.62, -0.05); // crest
-    part(head, new THREE.BoxGeometry(0.1, 0.34, 0.08), mat(0x9aa4ba, { metalness: 0.55, roughness: 0.4 }), 0, -0.05, 0.43);
-  } else { // short hair with a fringe sweep
-    var cap4 = part(head, new THREE.SphereGeometry(0.45, 16, 12), hairM, 0, 0.13, -0.05);
-    cap4.scale.set(1, 0.92, 1);
-    var fringe = part(head, new THREE.SphereGeometry(0.3, 12, 10), hairM, 0.08, 0.34, 0.3);
-    fringe.scale.set(1.35, 0.55, 0.7); fringe.rotation.z = -0.18;
-  }
-  if (o.hairStyle === 'long' || o.hairStyle === 'bun') { // fringe over the forehead
-    var fringe2 = part(head, new THREE.SphereGeometry(0.31, 12, 10), hairM, 0, 0.36, 0.28);
-    fringe2.scale.set(1.3, 0.55, 0.72);
-  }
-  if (o.hairStyle === 'hat') { // hair locks under the straw hat
-    [-1, 1].forEach(function (side) {
-      var lock2 = part(head, new THREE.SphereGeometry(0.16, 10, 8), hairM, side * 0.4, -0.42, 0.1);
-      lock2.scale.set(0.7, 2.0, 0.7);
+    [-1, 1].forEach(function (side) { // front locks over the shoulders
+      for (var li = 0; li < 3; li++) {
+        ball(head, 0.105 - li * 0.014, li % 2 ? hairL : hairM,
+          side * (0.31 - li * 0.015), -0.3 - li * 0.32, 0.16, 0.72, 1.7, 0.72);
+      }
+      ball(head, 0.055, gold, side * 0.31, -0.98, 0.16); // lock bead
     });
+    var circlet = part(head, new THREE.TorusGeometry(0.345, 0.028, 6, 22), gold, 0, 0.24, -0.01);
+    circlet.rotation.x = Math.PI / 2 - 0.32;
+    var cgem = part(head, new THREE.OctahedronGeometry(0.085),
+      mat(0xffd76e, { emissive: 0xffa63c, emissiveIntensity: 1.5 }), 0, 0.34, 0.3);
+    cgem.scale.y = 1.35; cgem.castShadow = false; lampGlows.push(cgem);
+  } else if (o.hairStyle === 'hat') { // Sari: braided locks under a woven straw hat
+    hairCap(0.09, -0.06, 0.98); fringeStrands(4, 0.95);
+    [-1, 1].forEach(function (side) {
+      for (var bi = 0; bi < 4; bi++) { // braid beads
+        ball(head, 0.085 - bi * 0.01, bi % 2 ? hairL : hairM,
+          side * (0.32 + (bi % 2) * 0.03), -0.26 - bi * 0.2, 0.13, 0.85, 1.05, 0.85);
+      }
+      ball(head, 0.05, mat(0xc44a5e), side * 0.33, -1.12, 0.13); // braid tie
+    });
+    var brim = tube(head, 0.66, 0.7, 0.055, mat(0xe8cf8a), 0, 0.31, 0);
+    brim.rotation.z = 0.05;
+    [0.42, 0.56].forEach(function (rr2) { // woven rings on the brim
+      var ring = part(head, new THREE.TorusGeometry(rr2, 0.016, 5, 26), mat(0xcfa856), 0, 0.345, 0);
+      ring.rotation.x = Math.PI / 2; ring.rotation.z = 0.05; ring.castShadow = false;
+    });
+    tube(head, 0.35, 0.42, 0.3, mat(0xdec078), 0, 0.47, 0);
+    var band = part(head, new THREE.TorusGeometry(0.4, 0.045, 6, 20), mat(0xc44a5e), 0, 0.35, 0);
+    band.rotation.x = Math.PI / 2;
+    ball(head, 0.065, mat(0xff8ab0), 0.36, 0.38, 0.22, 1, 0.8, 1); // hat flower
+    ball(head, 0.038, mat(0xffd76e), 0.36, 0.42, 0.27);
+  } else if (o.hairStyle === 'helmet') { // Bimo: steel helm, cheek guards, red crest
+    ball(head, 0.37, hairM, 0, -0.02, -0.1, 0.95, 0.95, 0.95); // hair under helm at back
+    var helm = ball(head, 0.39, steel, 0, 0.15, -0.03, 0.98, 0.94, 1);
+    var hBrim = part(head, new THREE.TorusGeometry(0.37, 0.04, 6, 22), gold, 0, 0.13, -0.02);
+    hBrim.rotation.x = Math.PI / 2 - 0.12;
+    [-1, 1].forEach(function (side) {
+      box(head, 0.05, 0.34, 0.3, steel, side * 0.32, -0.14, 0.05, 0, side * 0.12, 0); // cheek guard
+      ball(head, 0.035, gold, side * 0.2, 0.3, 0.3).castShadow = false; // rivets
+      ball(head, 0.035, gold, side * 0.33, 0.16, 0.18).castShadow = false;
+    });
+    box(head, 0.075, 0.3, 0.05, steel, 0, -0.04, 0.345); // nose guard, face still readable
+    for (var ci = 0; ci < 5; ci++) { // layered crest fins
+      var fin = box(head, 0.09, 0.44 - Math.abs(ci - 2) * 0.06, 0.22, mat(ci % 2 ? 0xa83a4e : 0xc44a5e),
+        0, 0.62, 0.24 - ci * 0.15, -0.25 + ci * 0.13, 0, 0);
+      fin.castShadow = true;
+    }
+  } else { // Dito: short spiky hair with a cowlick
+    hairCap(0.12, -0.06, 0.94); fringeStrands(4, 0.9);
+    [[-0.2, 0.42, -0.05, 0.5], [0, 0.5, -0.08, 0.1], [0.2, 0.44, -0.04, -0.45],
+     [-0.3, 0.3, -0.12, 0.8], [0.3, 0.32, -0.12, -0.8]].forEach(function (sp) {
+      var spike = part(head, new THREE.ConeGeometry(0.11, 0.34, 7), hairM, sp[0], sp[1], sp[2]);
+      spike.rotation.z = sp[3];
+    });
+    var cow = part(head, new THREE.TorusGeometry(0.11, 0.035, 5, 12, Math.PI * 1.2), hairL, 0.1, 0.52, 0.16);
+    cow.rotation.set(0.4, 0, -0.7);
   }
-  if (o.staff) { // mage staff in right hand
-    var staff = new THREE.Group(); staff.name = 'staff'; staff.position.set(0.13, -0.98, 0); arms[1].add(staff);
-    part(staff, new THREE.CylinderGeometry(0.045, 0.055, 3.1, 7), mat(0x6b4630), 0, 0.55, 0);
-    var orb = part(staff, new THREE.OctahedronGeometry(0.3),
-      mat(0xff9ad8, { emissive: 0xd84aa8, emissiveIntensity: 1.9 }), 0, 2.3, 0);
+
+  if (o.staff) { // mage staff gripped in the right hand, orb + ring on top
+    var staff = new THREE.Group(); staff.name = 'staff'; staff.position.set(0.16, -1.12, 0.12); arms[1].add(staff);
+    tube(staff, 0.04, 0.052, 3.2, mat(0x6b4630), 0, 0.62, 0);
+    tube(staff, 0.055, 0.055, 0.34, gold, 0, -0.05, 0); // grip wrap at the hand
+    var orb = part(staff, new THREE.OctahedronGeometry(0.27),
+      mat(0xff9ad8, { emissive: 0xd84aa8, emissiveIntensity: 1.9 }), 0, 2.42, 0);
     orb.scale.y = 1.5; orb.castShadow = false; lampGlows.push(orb);
-    part(staff, new THREE.TorusGeometry(0.34, 0.045, 6, 16), mat(0xe8c97a, { metalness: 0.55, roughness: 0.35 }), 0, 2.3, 0);
+    var sring = part(staff, new THREE.TorusGeometry(0.32, 0.04, 6, 18), gold, 0, 2.42, 0);
+    sring.rotation.x = 0.5;
+    [-1, 1].forEach(function (side) {
+      var claw = part(staff, new THREE.ConeGeometry(0.07, 0.42, 6), gold, side * 0.17, 2.12, 0);
+      claw.rotation.z = side * -0.5;
+    });
   }
-  if (o.spear) {
-    var spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.13, -0.98, 0); arms[1].add(spear);
-    part(spear, new THREE.CylinderGeometry(0.04, 0.04, 3.6, 7), mat(0x7a5230), 0, 0.7, 0);
-    var tip = part(spear, new THREE.ConeGeometry(0.13, 0.62, 6),
-      mat(0xdfe8f2, { metalness: 0.65, roughness: 0.3, flatShading: true }), 0, 2.8, 0);
+  if (o.spear) { // guard spear gripped in the right hand, pennant under the tip
+    var spear = new THREE.Group(); spear.name = 'spear'; spear.position.set(0.16, -1.12, 0.12); arms[1].add(spear);
+    tube(spear, 0.038, 0.038, 3.7, mat(0x7a5230), 0, 0.78, 0);
+    tube(spear, 0.052, 0.052, 0.34, leatherD, 0, -0.05, 0); // grip wrap
+    var tip = part(spear, new THREE.ConeGeometry(0.12, 0.62, 6),
+      mat(0xdfe8f2, { metalness: 0.65, roughness: 0.3, flatShading: true }), 0, 2.92, 0);
     tip.scale.z = 0.4;
-    part(spear, new THREE.ConeGeometry(0.2, 0.5, 6), mat(0xc44a5e, { flatShading: true }), 0, 2.35, 0)
-      .rotation.x = Math.PI;
+    box(spear, 0.05, 0.34, 0.62, mat(0xc44a5e), 0, 2.42, -0.34, 0.12, 0, 0); // pennant
+    box(spear, 0.05, 0.12, 0.62, gold, 0, 2.56, -0.34, 0.12, 0, 0);
   }
-  var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20),
+  var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.58, 20),
     new THREE.MeshBasicMaterial({ color: 0x10102a, transparent: true, opacity: 0.28 }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; g.add(shadow);
   return { group: g, head: head, legs: legs, arms: arms, phase: rng() * 6, celebrate: false,
     staff: g.getObjectByName('staff'), spear: g.getObjectByName('spear') };
 }
+
 
 var npcs = [];
 function addNpc(o, name, title, x, z, lines, behaviour) {
@@ -1237,27 +1418,27 @@ function addNpc(o, name, title, x, z, lines, behaviour) {
   p.home = { x: x, z: z }; p.target = { x: x, z: z }; p.wait = rr(0, 3); p.moving = false;
   npcs.push(p); return p;
 }
-var nara = addNpc({ height: 2.62, skin: 0xf6cfa8, hair: 0x4a2e5e, hairStyle: 'long', gown: true,
-    dress: 0xe86aa8, trim: 0xffd76e, staff: true },
+var nara = addNpc({ height: 2.88, skin: 0xf6cfa8, hair: 0x4a2e5e, hairStyle: 'long', gown: true,
+    dress: 0xe86aa8, trim: 0xffd76e, staff: true, role: 'mage', eye: 0x6a3a8e },
   'Nara', 'Mage', 3.2, 35.6,
   ['Raka! The valley is asleep under the ice.',
    'Light the 5 shrine lanterns, one region at a time.',
    'First, please chase away the 3 jelly monsters.',
    'Then follow the lantern route to the Summit Gate!'], 'stand');
-var bimo = addNpc({ height: 2.78, skin: 0xc98a5e, hair: 0x2e2018, hairStyle: 'helmet',
-    dress: 0x5a6ab0, trim: 0xe8c97a, pants: 0x3e4a72, spear: true },
+var bimo = addNpc({ height: 3.02, skin: 0xc98a5e, hair: 0x2e2018, hairStyle: 'helmet',
+    dress: 0x5a6ab0, trim: 0xe8c97a, pants: 0x3e4a72, spear: true, armor: true, role: 'guard' },
   'Bimo', 'Guard', 8.5, 40,
   ['I guard Ember Village, Raka.',
    'Jellies hop near the pinewood. Mind your HP bar!',
    'The fountain water heals you. Drink deep.'], 'patrol');
-var sari = addNpc({ height: 2.55, skin: 0xe8b088, hair: 0x33241a, hairStyle: 'hat', gown: true,
-    dress: 0x3fae8a, trim: 0xfff3d0 },
+var sari = addNpc({ height: 2.8, skin: 0xe8b088, hair: 0x33241a, hairStyle: 'hat', gown: true,
+    dress: 0x3fae8a, trim: 0xfff3d0, apron: true, role: 'seller', eye: 0x4a3220 },
   'Sari', 'Seller', -5.2, 35.9,
   ['Warm buns! Sweet seeds! All for a smile.',
    'Glowing seeds hide along the lantern route.',
    'Pick them up with E. They love the light.'], 'stand');
-var dito = addNpc({ height: 1.72, skin: 0xf0be96, hair: 0x24304e, hairStyle: 'short',
-    dress: 0xf2a63c, trim: 0xc44a5e, pants: 0x3f7d9e },
+var dito = addNpc({ height: 1.94, skin: 0xf0be96, hair: 0x24304e, hairStyle: 'short',
+    dress: 0xf2a63c, trim: 0xc44a5e, pants: 0x3f7d9e, role: 'kid', eye: 0x2a4a6e },
   'Dito', 'Village kid', 4.6, 42.5,
   ['I ran around the fountain ten times!',
    'When you light a lantern, flowers pop up. Watch!',
@@ -2455,11 +2636,14 @@ function updateNpcs(dt) {
     var dHero = dist2(hx, hz, n.group.position.x, n.group.position.z);
     var speed = 0;
     if (n.celebrate) {
-      n.group.position.y = Math.abs(Math.sin(elapsed * 5 + n.phase)) * 0.34;
-      n.arms[0].rotation.z = 2.6 + Math.sin(elapsed * 6 + n.phase) * 0.35;
-      n.arms[1].rotation.z = -2.6 - Math.cos(elapsed * 6 + n.phase) * 0.35;
-      if (n.staff) n.staff.rotation.z = 2.6; // counter-rotate: staff stays upright
-      if (n.spear) n.spear.rotation.z = 2.6;
+      n.group.position.y = Math.abs(Math.sin(elapsed * 5 + n.phase)) * 0.16;
+      n.arms[0].rotation.z = 2.35 + Math.sin(elapsed * 6 + n.phase) * 0.25; // left arm waves, clear of the face
+      n.arms[0].rotation.x = 0;
+      n.arms[1].rotation.z = -0.22; // right arm down: staff/spear/basket stay upright
+      n.arms[1].rotation.x = -0.12;
+      if (n.staff) n.staff.rotation.z = 0.22;
+      if (n.spear) n.spear.rotation.z = 0.22;
+      n.head.rotation.y = Math.sin(elapsed * 2.2 + n.phase) * 0.12;
       n.legs[0].rotation.x = n.legs[1].rotation.x = 0;
       return;
     }
@@ -2476,8 +2660,9 @@ function updateNpcs(dt) {
     }
     var swing = speed > 0.1 ? Math.sin(elapsed * (speed > 2.4 ? 11 : 7.5) + n.phase) * 0.62 : 0;
     n.legs[0].rotation.x = swing; n.legs[1].rotation.x = -swing;
-    n.arms[0].rotation.x = -swing * 0.8; n.arms[1].rotation.x = swing * 0.8;
-    n.arms[0].rotation.z = 0.1; n.arms[1].rotation.z = -0.1;
+    var idleSway = speed > 0.1 ? 0 : Math.sin(elapsed * 1.6 + n.phase) * 0.07;
+    n.arms[0].rotation.x = -swing * 0.8 + idleSway; n.arms[1].rotation.x = swing * 0.8 - idleSway;
+    n.arms[0].rotation.z = 0.14; n.arms[1].rotation.z = -0.14;
     n.group.position.y = speed > 0.1 ? Math.abs(Math.cos(elapsed * 7.5 + n.phase)) * 0.07 : 0;
     n.head.rotation.y = Math.sin(elapsed * 0.6 + n.phase) * 0.14;
   });
@@ -2747,7 +2932,7 @@ function stageShot(n) {
     // Summit Lantern label sits behind the gate post from this camera and
     // read as clipped text ("…mit Lantern"); hide just that one label.
     if (lanterns[4] && lanterns[4].label) lanterns[4].label.visible = false;
-    var spots = [[nara, -2.6, -58.6], [bimo, 2.8, -58.8], [sari, 3.7, -60.6], [dito, 1.7, -57.9]];
+    var spots = [[nara, -3.35, -60.0], [bimo, 1.85, -59.8], [sari, 3.45, -60.8], [dito, -1.75, -60.9]];
     spots.forEach(function (s) {
       s[0].group.position.set(s[1], 0, s[2]);
       s[0].group.rotation.y = Math.PI; // face the camera beyond the gate
